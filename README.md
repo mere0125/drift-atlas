@@ -47,6 +47,12 @@ Waterline view shows the previous 7, 14 or 30 days of track (14 by default), whi
 the full visible 2024 regional record. The selected track conforms visually
 to the illustrative waves without changing its geographic coordinates.
 Line subdivision is a rendering operation and does not create observations.
+The close-up water is centred on the instrument so accelerated geographic
+travel does not sweep it through waves running at viewing speed. The water,
+instrument tilt and contact ring share one illustrative wave definition in
+`sea-motion.js`. The instrument's orientation eases toward the local surface
+normal. Wave height, tilt and model size are illustrative; the dataset does
+not provide these quantities. The geographic coordinates are unchanged.
 Playback defaults to 1.5 times the original playback rate: a six-hour record
 step takes 0.6 seconds. Motion between adjacent records is interpolated;
 the readout identifies the selected NOAA record. Gaps longer than 12 hours

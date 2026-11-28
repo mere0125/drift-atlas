@@ -3,6 +3,7 @@ import { Water } from "./vendor/Water.js";
 import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
 import { createAtmosphere } from "./atmosphere.js";
+import { sampleSea, SEA_GLSL } from "./sea-motion.js";
 
 const canvas = document.querySelector("#ocean-scene");
 const reducedMotion = window.matchMedia(
@@ -87,6 +88,9 @@ try {
   });
   water.rotation.x = -Math.PI / 2;
   water.material.uniforms.size.value = 5.1;
+  const oceanOrigin = { value: new THREE.Vector2() };
+  const trackTime = { value: 2.4 };
+  water.material.uniforms.oceanOrigin = oceanOrigin;
   water.material.fragmentShader = water.material.fragmentShader
     .replace("float rf0 = 0.3;", "float rf0 = 0.07;")
     .replace(
@@ -97,18 +101,15 @@ try {
   const waveGLSL = `
     vec3 seaPosition = position;
     vec2 seaXZ = vec2(position.x, -position.y);
-    float q1=seaXZ.x*0.15+seaXZ.y*0.06-time*0.8;
-    float q2=seaXZ.x*-0.09+seaXZ.y*0.17+time*1.1;
-    float q3=seaXZ.x*0.28+seaXZ.y*0.2-time*1.4;
-    vWaveHeight=sin(q1)*0.7+sin(q2)*0.38+(sin(q3)+sin(q3*2.0)*0.18)*0.16;
+    vec3 seaSample=sampleSea(seaXZ,time);
+    vWaveHeight=seaSample.x;
     seaPosition.z+=vWaveHeight;
-    vWaveSlope=vec2(cos(q1)*0.105-cos(q2)*0.0342+(cos(q3)+cos(q3*2.0)*0.36)*0.0448,
-                    cos(q1)*0.042+cos(q2)*0.0646+(cos(q3)+cos(q3*2.0)*0.36)*0.032);
+    vWaveSlope=seaSample.yz;
   `;
   water.material.vertexShader = water.material.vertexShader
     .replace(
       "uniform float time;",
-      "uniform float time;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;",
+      `uniform float time;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;\n${SEA_GLSL}`,
     )
     .replace(
       "mirrorCoord = modelMatrix * vec4( position, 1.0 );",
@@ -121,11 +122,11 @@ try {
   water.material.fragmentShader = water.material.fragmentShader
     .replace(
       "varying vec4 worldPosition;",
-      "varying vec4 worldPosition;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;",
+      "varying vec4 worldPosition;\nuniform vec2 oceanOrigin;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;",
     )
     .replace(
       "vec4 noise = getNoise( worldPosition.xz * size );",
-      "vec4 noise = getNoise( worldPosition.xz * size );\nvec4 capillary=getNoise(worldPosition.xz*size*3.1+vec2(time*0.4,0.0));",
+      "vec2 localOcean=worldPosition.xz-oceanOrigin;\nvec4 noise=getNoise(localOcean*size);\nvec4 capillary=getNoise(localOcean*size*3.1+vec2(time*0.4,0.0));",
     )
     .replace(
       "normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) )",
@@ -209,23 +210,34 @@ try {
   drifter.add(electronics);
   drifter.position.set(mobile ? 4.5 : 7, 0, -1);
   scene.add(drifter);
+  const seaSample = { height: 0, dx: 0, dz: 0 };
+  const upright = new THREE.Vector3(0, 1, 0);
+  const seaNormal = new THREE.Vector3();
+  const floatOrientation = new THREE.Quaternion();
 
   const haloMaterial = new THREE.MeshBasicMaterial({
     color: 0xdce5d9,
     transparent: true,
-    opacity: 0.13,
+    opacity: 0.08,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(0.74, 0.78, 80),
+    new THREE.RingGeometry(0.74, 0.78, 80).rotateX(-Math.PI / 2),
     haloMaterial,
   );
-  halo.rotation.x = -Math.PI / 2;
+  haloMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.trackTime = trackTime;
+    shader.uniforms.oceanOrigin = oceanOrigin;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\nuniform float trackTime;\nuniform vec2 oceanOrigin;\n${SEA_GLSL}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        vec2 localOcean=(modelMatrix*vec4(position,1.0)).xz-oceanOrigin;
+        transformed.y=sampleSea(localOcean,trackTime).x+0.035;`);
+  };
   scene.add(halo);
 
   const pathGroup = new THREE.Group();
-  const trackTime = { value: 0 };
   const recordedTime = { value: 0 },
     surfaceTrail = { value: 1 };
   const trailWindow = { value: 14 * 86400 };
@@ -296,16 +308,6 @@ try {
     }
   }
 
-  function oceanHeight(x, z, t) {
-    return (
-      Math.sin(x * 0.15 + z * 0.06 - t * 0.8) * 0.7 +
-      Math.sin(x * -0.09 + z * 0.17 + t * 1.1) * 0.38 +
-      (Math.sin(x * 0.28 + z * 0.2 - t * 1.4) +
-        Math.sin((x * 0.28 + z * 0.2 - t * 1.4) * 2) * 0.18) *
-        0.16
-    );
-  }
-
   function disposePaths() {
     while (pathGroup.children.length) {
       const child = pathGroup.children[0];
@@ -316,7 +318,14 @@ try {
   }
 
   function setRoute(detail) {
+    previousDisplay.copy(displayPosition);
     updateMotion(performance.now());
+    if (following && view === "surface") {
+      cameraShift.copy(displayPosition).sub(previousDisplay);
+      cameraShift.y = 0;
+      camera.position.add(cameraShift);
+      target.add(cameraShift);
+    }
     const previousPoint = points.length ? displayPosition.clone() : null;
     const newRoute = routeId !== detail.id;
     if (newRoute) {
@@ -369,6 +378,7 @@ try {
           });
           material.onBeforeCompile = (shader) => {
             shader.uniforms.trackTime = trackTime;
+            shader.uniforms.oceanOrigin = oceanOrigin;
             shader.uniforms.activeRecordedTime = recordedTime;
             shader.uniforms.surfaceTrail = surfaceTrail;
             shader.uniforms.trailWindow = trailWindow;
@@ -377,16 +387,13 @@ try {
             shader.vertexShader = shader.vertexShader
               .replace(
                 "#include <common>",
-                "#include <common>\nuniform float trackTime;\nattribute float recordedTime;\nvarying float vRecordedTime;",
+                `#include <common>\nuniform float trackTime;\nuniform vec2 oceanOrigin;\nattribute float recordedTime;\nvarying float vRecordedTime;\n${SEA_GLSL}`,
               )
               .replace(
                 "#include <begin_vertex>",
                 `#include <begin_vertex>
               vRecordedTime=recordedTime;
-              float q1=position.x*.15+position.z*.06-trackTime*.8;
-              float q2=position.x*-.09+position.z*.17+trackTime*1.1;
-              float q3=position.x*.28+position.z*.2-trackTime*1.4;
-              transformed.y=sin(q1)*.7+sin(q2)*.38+(sin(q3)+sin(q3*2.)*.18)*.16+.14;`,
+              transformed.y=sampleSea(position.xz-oceanOrigin,trackTime).x+.05;`,
               );
             shader.fragmentShader = shader.fragmentShader
               .replace(
@@ -699,16 +706,20 @@ try {
       drifter.position.z = -1;
       focus = drifter.position;
     }
-    drifter.position.y =
-      oceanHeight(drifter.position.x, drifter.position.z, t * 0.7 + 2.4) + 0.03;
-    drifter.rotation.z = Math.sin(t * 0.67 + 1.1) * 0.075;
-    drifter.rotation.x = Math.sin(t * 0.79) * 0.065;
+    // Keep the close-up sea local to the instrument. Six hours of geographic
+    // travel must not drag the buoy through waves running at viewing speed.
+    oceanOrigin.value.set(drifter.position.x, drifter.position.z);
+    water.position.set(drifter.position.x, 0, drifter.position.z);
+    sampleSea(0, 0, trackTime.value, seaSample);
+    drifter.position.y = seaSample.height + 0.03;
+    seaNormal.set(-seaSample.dx, 1, -seaSample.dz).normalize();
+    floatOrientation.setFromUnitVectors(upright, seaNormal);
+    drifter.quaternion.slerp(floatOrientation, reducedMotion ? 1 : 1 - Math.exp(-dt * 6));
     halo.position.set(
       drifter.position.x,
-      drifter.position.y - 0.12,
+      0,
       drifter.position.z,
     );
-    halo.scale.setScalar(1.15 + Math.sin(t * 0.9) * 0.18);
     if (view === "above") {
       const distance = (mobile ? 680 : 285) * atlasZoom;
       wantedTarget.set(0, 0, mobile ? 75 : 0);
