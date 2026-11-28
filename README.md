@@ -4,7 +4,7 @@ Drift Atlas is an immersive ocean interface for exploring historical NOAA surfac
 
 The site uses historical observations. It does not predict a future route or represent every current in the selected area.
 
-## Prototype 1
+## Current experience
 
 The working prototype includes:
 
@@ -22,6 +22,10 @@ The working prototype includes:
 - a full-record follow mode with play/pause and a draggable timeline
 - explicit before, near, and after stages around the selected place
 - explicit drogue status and archive limitations
+- an instrument introduction with a credited NOAA photograph
+- a record ending with per-route duration, recorded distance, gaps and archive-wide sea-anchor counts
+- calculated day, twilight and night lighting, with optional cloud cover and sea mist
+- optional locally hosted ocean field-recording audio
 - route breaks wherever the regional extract has a gap longer than 12 hours
 
 The animated water and weather are illustrative. In follow mode, the drifter

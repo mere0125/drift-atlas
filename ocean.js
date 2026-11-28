@@ -2,6 +2,7 @@ import * as THREE from "./vendor/three.min.js";
 import { Water } from "./vendor/Water.js";
 import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
+import { createAtmosphere } from "./atmosphere.js";
 
 const canvas = document.querySelector("#ocean-scene");
 const reducedMotion = window.matchMedia(
@@ -42,45 +43,6 @@ try {
   );
   sky.material.uniforms.sunPosition.value.copy(sun);
 
-  // Slowly advected procedural cloud banks also appear in the water's reflected sky.
-  sky.material.uniforms.cloudTime = { value: 0 };
-  sky.material.fragmentShader = sky.material.fragmentShader
-    .replace(
-      "void main() {",
-      `
-    uniform float cloudTime;
-    float hashCloud(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noiseCloud(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f*f*(3.0-2.0*f);
-      return mix(mix(hashCloud(i),hashCloud(i+vec2(1.,0.)),f.x),mix(hashCloud(i+vec2(0.,1.)),hashCloud(i+vec2(1.,1.)),f.x),f.y);
-    }
-    float fbmCloud(vec2 p) {
-      float value=0.0, amplitude=0.5;
-      for(int i=0;i<5;i++) { value+=amplitude*noiseCloud(p);p=mat2(1.6,-1.2,1.2,1.6)*p;amplitude*=0.5; }
-      return value;
-    }
-    void main() {
-  `,
-    )
-    .replace(
-      "gl_FragColor = vec4( retColor, 1.0 );",
-      `
-    vec3 clearSky = mix(vec3(0.45,0.75,0.87),vec3(0.01,0.10,0.42),pow(max(direction.y,0.0),0.46));
-    float sunGlow = pow(max(dot(direction,vSunDirection),0.0),18.0);
-    clearSky += vec3(0.20,0.23,0.20)*sunGlow;
-    retColor = mix(clearSky,retColor,sundisk*0.96);
-    vec2 cp = direction.xz / max(direction.y + 0.23, 0.06) * 1.8;
-    cp.x += cloudTime * 0.003;
-    float cloud = fbmCloud(cp + vec2(9.4, 2.7));
-    float detail = fbmCloud(cp * 3.0 + 4.0);
-    float coverage = smoothstep(0.63, 0.87, cloud + detail * 0.13);
-    coverage *= smoothstep(0.01, 0.2, direction.y) * 0.87;
-    vec3 cloudColor = mix(vec3(0.65,0.76,0.84), vec3(1.36,1.45,1.44), smoothstep(0.48,0.78,cloud));
-    retColor = mix(retColor, cloudColor, coverage);
-    gl_FragColor = vec4(retColor, 1.0);
-  `,
-    );
   scene.add(sky);
 
   const normals = new THREE.TextureLoader().load("assets/waternormals.jpg");
@@ -174,10 +136,12 @@ try {
     );
   scene.add(water);
 
-  scene.add(new THREE.HemisphereLight(0xcde9f1, 0x123d45, 2.3));
+  const hemisphere = new THREE.HemisphereLight(0xcde9f1, 0x123d45, 2.3);
+  scene.add(hemisphere);
   const sunlight = new THREE.DirectionalLight(0xe6f7ff, 3.8);
   sunlight.position.copy(sun).multiplyScalar(100);
   scene.add(sunlight);
+  const atmosphere = createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer });
 
   // Simplified instrument: surface sphere, protective frame, electronics and antenna.
   const drifter = new THREE.Group();
@@ -618,7 +582,7 @@ try {
     const t = elapsed;
     water.material.uniforms.time.value = t * 0.7 + 2.4;
     trackTime.value = t * 0.7 + 2.4;
-    sky.material.uniforms.cloudTime.value = t;
+    atmosphere.update(dt, t);
     pathGroup.visible = following && !searching;
     atlas.showAbove(view === "above");
     drifter.visible = !searching;

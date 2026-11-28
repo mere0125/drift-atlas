@@ -9,7 +9,7 @@
       content="Explore the western North Atlantic through real NOAA surface drifter records from 2024."
     />
     <title>Drift Atlas - Mere Cui</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20261127" />
     <link rel="stylesheet" href="icons.css" />
   </head>
   <body>
@@ -31,6 +31,7 @@
       </button>
       <span class="archive-label">North Atlantic / 2024</span>
       <nav aria-label="Main navigation">
+        <button id="open-instrument" type="button">What is a drifter?</button>
         <button id="open-search" type="button">Find a drifter</button
         ><button id="open-about" type="button">About this project</button>
       </nav>
@@ -84,10 +85,12 @@
                 <use href="assets/icons.svg#shell"></use>
               </svg>
             </button>
+            <button id="journey-end" class="ending-link" type="button">Where does this record end?</button>
           </div>
           <div class="record-now" aria-live="polite">
             <p id="journey-stage-label"></p>
             <strong id="journey-date"></strong>
+            <p id="journey-light" class="light-note"></p>
             <dl>
               <div>
                 <dt>Position</dt>
@@ -103,6 +106,21 @@
               </div>
             </dl>
           </div>
+          <section id="journey-ending" class="journey-ending" aria-labelledby="ending-title" hidden>
+            <p id="ending-date" class="ending-date"></p>
+            <h3 id="ending-title" tabindex="-1">The last recorded position.</h3>
+            <p id="ending-summary"></p>
+            <p id="ending-scope"></p>
+            <p id="ending-drogue"></p>
+            <details id="ending-context">
+              <summary>How many lost their sea anchor?</summary>
+              <p id="ending-archive"></p>
+              <p>A drogue can detach while the instrument keeps reporting. This extract has no instrument end-status field.</p>
+              <a href="https://www.aoml.noaa.gov/proj/global-drifter-program/" target="_blank" rel="noopener">NOAA explains drifters and drogues</a>
+            </details>
+            <button id="replay-journey" type="button">Follow it again</button>
+            <button id="ending-search" type="button">Find another drifter</button>
+          </section>
           <figure class="route-chart">
             <svg
               id="journey-map"
@@ -186,6 +204,13 @@
       <button id="hide-interface" type="button" aria-pressed="false">
         Hide controls
       </button>
+      <button id="recorded-light" type="button" aria-pressed="true" title="Calculate sunlight from the selected date and position">Follow daylight</button>
+      <select id="sky-mood" aria-label="Illustrative sky conditions" title="Atmospheric setting. Historical weather is not included in these records.">
+        <option value="clear">Light clouds</option>
+        <option value="overcast">Cloud cover</option>
+        <option value="mist">Sea mist</option>
+      </select>
+      <button id="ocean-sound" type="button" aria-pressed="false" aria-label="Turn on ocean sound">Sound off</button>
     </div>
     <footer class="scene-footer">
       <p>Ocean scene is illustrative. Positions are NOAA records.</p>
@@ -334,6 +359,22 @@
         </div>
       </section>
     </section>
+    <dialog id="instrument-dialog" class="instrument-dialog" aria-labelledby="instrument-title">
+      <button class="instrument-close" type="button" aria-label="Close drifter introduction">×</button>
+      <figure>
+        <img src="assets/drifter-water.jpg" alt="A NOAA surface drifter floating in the ocean" width="1200" height="900" />
+        <figcaption>Surface drifter in the water. Photograph courtesy of NOAA / AOML.</figcaption>
+      </figure>
+      <article>
+        <h2 id="instrument-title">What is a drifter?</h2>
+        <p>A floating scientific instrument, carried by the ocean. It sends its position by satellite and measures the temperature near the surface.</p>
+        <p>A tether connects the float to a fabric sea anchor called a <em>drogue</em>, centred about 15 metres below. It helps the instrument follow the water at that depth.</p>
+        <p>If the drogue comes off, the float can keep transmitting. Wind and waves then have more influence on its route.</p>
+        <p class="instrument-source"><a href="https://www.aoml.noaa.gov/proj/global-drifter-program/" target="_blank" rel="noopener">NOAA Global Drifter Program</a></p>
+        <button id="instrument-explore" class="primary-button" type="button">Back to the water</button>
+      </article>
+    </dialog>
+    <audio id="sea-recording" src="assets/ocean-waves.mp3" preload="none" loop></audio>
     <dialog
       id="about-dialog"
       class="about-dialog"
@@ -402,6 +443,10 @@
           ending may mean the drifter left the region or that the record has a
           gap; it does not establish that the instrument stopped moving.
         </p>
+        <h3>Light and sound</h3>
+        <p>With Follow daylight on, the sun and moon positions are calculated from each selected record’s UTC time, latitude and longitude using SunCalc. The light eases between six-hour records. Daylight view keeps a bright scene for reading the chart. Light clouds, Cloud cover and Sea mist are optional atmospheric settings. Clouds, stars and wave shapes are illustrative. There are no historical weather observations in this extract.</p>
+        <p>The optional sound is a coastal field recording from Whidbey Island, Washington. It creates an atmosphere for the site. It was recorded separately from the drifter observations.</p>
+        <p class="about-sources">“Calm ocean waves” by <a href="https://freesound.org/people/SamsterBirdies/sounds/578524/">SamsterBirdies</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Sun and moon calculations use <a href="https://github.com/mourner/suncalc/tree/v1.9.0">SunCalc 1.9.0</a>.</p>
         <p class="about-sources">
           Source: Lumpkin, Rick; Centurioni, Luca (2019). Global Drifter Program
           quality-controlled 6-hour interpolated data from ocean surface
@@ -426,8 +471,10 @@
     </dialog>
     <script src="vendor/d3.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
-    <script type="module" src="ocean.js"></script>
-    <script src="app.js"></script>
+    <script src="vendor/suncalc.js"></script>
+    <script type="module" src="ocean.js?v=20261127"></script>
+    <script src="app.js?v=20261127"></script>
     <script src="experience.js"></script>
+    <script src="scene-extras.js"></script>
   </body>
 </html>

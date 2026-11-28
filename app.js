@@ -67,6 +67,7 @@
     journeyTimer: null,
     journeyCenter: null,
     journeyRadiusKm: null,
+    archiveSummary: null,
   };
 
   const dom = {
@@ -774,6 +775,46 @@
     dom.journeyPlay.setAttribute("aria-pressed", "false");
   }
 
+  function describeJourneyEnd(rows) {
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const days = (last.time - first.time) / 86400000;
+    let distanceKm = 0;
+    let gaps = 0;
+    for (let i = 1; i < rows.length; i += 1) {
+      if (rows[i].time - rows[i - 1].time > GAP_LIMIT_MS) {
+        gaps += 1;
+        continue;
+      }
+      distanceKm += haversineKm(
+        [rows[i - 1].longitude, rows[i - 1].latitude],
+        [rows[i].longitude, rows[i].latitude],
+      );
+    }
+    document.querySelector("#ending-date").textContent =
+      `${formatUtc(last.time, true)} - ${formatCoordinate([last.longitude, last.latitude])}`;
+    const dayText = days < 1 ? "less than a day" : `${Number(days.toFixed(1))} days`;
+    document.querySelector("#ending-summary").textContent =
+      `${rows.length.toLocaleString("en-US")} positions over ${dayText}, tracing about ${Math.round(distanceKm).toLocaleString("en-US")} km of recorded path${gaps ? ` across ${gaps + 1} separate segments` : ""}.`;
+    const reachesYearEnd = last.time.getTime() === Date.UTC(2024, 11, 31, 18);
+    document.querySelector("#ending-title").textContent = reachesYearEnd
+      ? "The archive ends here."
+      : "The last recorded position.";
+    document.querySelector("#ending-scope").textContent = reachesYearEnd
+      ? "This position reaches the end of the 2024 extract. The instrument’s later journey falls outside this archive."
+      : "This regional extract doesn’t tell us what happened next. The instrument may have left the region or stopped reporting.";
+    const lost = rows.find((row) => drogueStatus(row).className === "status-lost");
+    document.querySelector("#ending-drogue").textContent = lost
+      ? `Sea anchor lost ${formatUtc(lost.drogueLostDate)}. The float kept reporting afterward.`
+      : drogueStatus(last).className === "status-attached"
+        ? "The sea anchor remained attached throughout the positions in this record."
+        : "Sea-anchor status is uncertain in this record.";
+    const counts = state.archiveSummary;
+    document.querySelector("#ending-archive").textContent = counts
+      ? `${counts.withDrogueLoss} of the ${counts.total} drifters in this regional archive have at least one position recorded after sea-anchor loss. ${counts.changedStatus} have positions both before and after loss. These counts describe the records included here.`
+      : "Loading archive totals…";
+  }
+
   function journeyStage(row, encounter) {
     const distance = haversineKm(state.journeyCenter, [
       row.longitude,
@@ -793,6 +834,10 @@
     state.journeyIndex = Math.max(0, Math.min(rows.length - 1, Number(index)));
     dom.journeyRange.value = String(state.journeyIndex);
     const row = rows[state.journeyIndex];
+    const atEnd = state.journeyIndex === rows.length - 1;
+    document.querySelector("#journey-ending").hidden = !atEnd;
+    document.body.classList.toggle("at-record-end", atEnd);
+    if (atEnd) stopJourney();
     window.dispatchEvent(
       new CustomEvent("drift:position", {
         detail: { id: state.journeyId, rows, index: state.journeyIndex },
@@ -812,6 +857,7 @@
     ]);
     dom.journeyDistance.textContent = `${distance.toFixed(0)} km`;
     dom.journeyDrogue.textContent = status.label.replace("Drogue ", "");
+    dom.journeyRange.setAttribute("aria-valuetext", formatUtc(row.time, true));
 
     const projection = dom.journeySvg.node().__projection;
     if (!projection) return;
@@ -929,7 +975,8 @@
       `Drifter ${shortId(state.journeyId)}`;
     dom.journeyIntro.textContent = `Closest pass: ${formatUtc(match.closestRow.time)} - ${match.closestDistanceKm.toFixed(0)} km from your place.`;
     dom.journeyBoundaryNote.textContent =
-      "Visible 2024 regional record. Gaps and boundaries can shorten the track. Playback is accelerated; the water is illustrative.";
+      "2024 regional record. Six-hour playback steps. Drag the timeline to move farther; gaps and regional boundaries shorten the visible track.";
+    describeJourneyEnd(rows);
     document.querySelector("#journey-first").textContent = formatUtc(
       rows[0].time,
     );
@@ -954,6 +1001,30 @@
   }
 
   function bindJourney() {
+    document.querySelector("#journey-end").addEventListener("click", () => {
+      const rows = state.byId.get(state.journeyId) || [];
+      if (!rows.length) return;
+      stopJourney();
+      updateJourney(rows.length - 1);
+      document.querySelector("#ending-title").focus({ preventScroll: true });
+    });
+    document.querySelector("#replay-journey").addEventListener("click", () => {
+      updateJourney(0);
+      dom.journeyPlay.focus();
+      dom.journeyPlay.click();
+    });
+    document.querySelector("#ending-search").addEventListener("click", () => {
+      document.querySelector("#change-drifter").click();
+    });
+    window.addEventListener("drift:search-open", stopJourney);
+    window.addEventListener("drift:home", () => {
+      stopJourney();
+      document.body.classList.remove("at-record-end");
+    });
+    window.addEventListener("drift:pause-playback", stopJourney);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopJourney();
+    });
     document.querySelector("#jump-encounter").addEventListener("click", () => {
       const match = state.matches.find((item) => item.id === state.journeyId);
       const rows = state.byId.get(state.journeyId) || [];
@@ -979,12 +1050,11 @@
       if (state.journeyIndex >= rows.length - 1) updateJourney(0);
       dom.journeyPlay.textContent = "Pause";
       dom.journeyPlay.setAttribute("aria-pressed", "true");
-      const step = Math.max(1, Math.ceil(rows.length / 240));
       state.journeyTimer = window.setInterval(() => {
-        const next = Math.min(rows.length - 1, state.journeyIndex + step);
+        const next = Math.min(rows.length - 1, state.journeyIndex + 1);
         updateJourney(next);
         if (next >= rows.length - 1) stopJourney();
-      }, 55);
+      }, 900);
     });
   }
 
@@ -1200,6 +1270,17 @@
       }
       for (const rowsForId of state.byId.values())
         rowsForId.sort((a, b) => a.time - b.time);
+
+      const statuses = [...state.byId.values()].map((records) =>
+        new Set(records.map((row) => drogueStatus(row).className)),
+      );
+      state.archiveSummary = {
+        total: statuses.length,
+        withDrogueLoss: statuses.filter((set) => set.has("status-lost")).length,
+        changedStatus: statuses.filter((set) =>
+          set.has("status-lost") && set.has("status-attached"),
+        ).length,
+      };
 
       state.land = topojson.feature(topology, topology.objects.land);
       renderHero();

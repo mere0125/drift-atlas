@@ -108,3 +108,39 @@ Sources:
 - https://github.com/mrdoob/three.js/blob/r160/examples/jsm/objects/Water.js
 - https://github.com/mrdoob/three.js/blob/r160/examples/jsm/objects/Sky.js
 - https://github.com/mrdoob/three.js/blob/r160/examples/textures/waternormals.jpg
+
+
+## Ocean field recording
+
+`assets/ocean-waves.mp3` is the high-quality MP3 preview of “Calm ocean waves” by SamsterBirdies (June 29, 2021), Freesound sound 578524. Recorded at Whidbey Island, Washington. The recording is used as optional ambience and is not linked to the NOAA drifter observations. The file is bundled locally and is unchanged.
+
+- Recording and CC0 notice: https://freesound.org/people/SamsterBirdies/sounds/578524/
+- Download: https://cdn.freesound.org/previews/578/578524_5487341-hq.mp3
+- License: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+## SunCalc 1.9.0
+
+`vendor/suncalc.js` is bundled without modification from https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js. This version returns angles in radians with azimuth measured from south towards west. Sun and moon positions are calculated from the UTC timestamp and geographic position of each selected NOAA observation.
+
+Copyright (c) 2014, Vladimir Agafonkin
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are
+permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright notice, this list of
+      conditions and the following disclaimer.
+
+   2. Redistributions in binary form must reproduce the above copyright notice, this list
+      of conditions and the following disclaimer in the documentation and/or other materials
+      provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

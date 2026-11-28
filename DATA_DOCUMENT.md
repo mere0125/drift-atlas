@@ -177,3 +177,20 @@ The executed notebook provides a readable audit trail: [`analysis/drift_atlas_da
 - [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
 - [Natural Earth terms of use](https://www.naturalearthdata.com/about/terms-of-use/)
 - [world-atlas license](https://github.com/topojson/world-atlas/blob/master/LICENSE)
+
+
+## Journey endings and atmosphere
+
+Updated November 27, 2026. All counts below use the unchanged 2024 regional extract.
+
+A journey ends at the last included position for the selected instrument. The eight-column working extract has no instrument end date or death code. The interface therefore reports the end of the available regional record. It does not identify a wreck, recovery, failure or lost instrument from that endpoint. A last point at December 31, 2024, 18:00 UTC is identified explicitly as reaching the extract’s year boundary.
+
+At instrument level, 113 of 150 have at least one included observation at or after their documented drogue-loss time. Of these, 98 are undrogued at every included observation, and 15 have included observations both before and after drogue loss. Another 37 retain their drogue throughout their included positions. These are counts within this extract, not a worldwide loss rate. A drogue-loss date may occur outside the region or before the first included position. No claim is made that the loss occurred within the regional box.
+
+Displayed route length sums haversine distances (Earth radius 6,371 km) between successive included positions, skipping time gaps longer than 12 hours. It is an approximate length of the recorded polyline. No distance across missing segments is included. Elapsed days measure the time between first and last included positions, including gaps. The ending text reports separate segments when relevant. For drifter 300534061651020 there are 631 positions, 166.5 elapsed days, four segments and approximately 7,109 km of recorded path.
+
+NOAA explains drogue presence and instrument end status at https://www.aoml.noaa.gov/phod/gdp/interpolated/meta/field_description.php and https://www.aoml.noaa.gov/proj/global-drifter-program/. A detached drogue does not mean a lost instrument.
+
+SunCalc 1.9.0 calculates the sun and moon directions at the selected UTC timestamp, latitude and longitude. Angles are converted to the scene’s north (-Z), east (+X), up (+Y) frame. The rendering eases between samples. Daylight, twilight and night labels use solar elevation above 0 degrees, between 0 and -6 degrees, and below -6 degrees respectively. A continuous artistic lighting blend extends to -12 degrees. The sea chart uses a flat local frame, so its lighting is evaluated at the selected drifter rather than rendering spatially varying daylight over the entire map.
+
+Clouds, mist, wave shapes and star locations are illustrative. Weather choices are independent user settings, not weather observations or reconstructed conditions. The moon disk is stylized and slightly enlarged. The optional ocean field recording is a separate CC0 coastal recording, credited in About and THIRD_PARTY_LICENSES.md. Playback is opt-in and pauses in a background tab.
