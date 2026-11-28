@@ -194,3 +194,13 @@ NOAA explains drogue presence and instrument end status at https://www.aoml.noaa
 SunCalc 1.9.0 calculates the sun and moon directions at the selected UTC timestamp, latitude and longitude. Angles are converted to the scene’s north (-Z), east (+X), up (+Y) frame. The rendering eases between samples. Daylight, twilight and night labels use solar elevation above 0 degrees, between 0 and -6 degrees, and below -6 degrees respectively. A continuous artistic lighting blend extends to -12 degrees. The sea chart uses a flat local frame, so its lighting is evaluated at the selected drifter rather than rendering spatially varying daylight over the entire map.
 
 Clouds, mist, wave shapes and star locations are illustrative. Weather choices are independent user settings, not weather observations or reconstructed conditions. The moon disk is stylized and slightly enlarged. The optional ocean field recording is a separate CC0 coastal recording, credited in About and THIRD_PARTY_LICENSES.md. Playback is opt-in and pauses in a background tab.
+
+## Playback and temperature display
+
+Updated November 28, 2026. The source CSV is unchanged.
+
+Playback offers 1×, 1.5×, 2× and 3× relative to the original interface rate of one six-hour step every 0.9 seconds. The default is 1.5×, or one step every 0.6 seconds. These are display speeds, not instrument speeds. The drifter marker and camera move smoothly between adjacent recorded coordinates in the local Mercator frame. Intermediate positions are visual interpolation, not extra measurements. The numeric readout shows the selected six-hour NOAA record; the moving marker is labelled “Between recorded positions” while transitioning. Gaps longer than 12 hours are not animated or connected. A waterline trail can show the previous 7, 14 or 30 days; Sea chart shows the full included regional record.
+
+The optional temperature palette uses the `sst` variable in degrees Celsius, with the same 0–33 °C scale for every drifter. The extract contains 58,935 usable temperature values, ranging from 0.167 to 32.015 °C. Colour is blended between adjacent valid values for drawing; it does not add temperature observations. Segments with an unavailable endpoint temperature are grey. The exact numeric temperature remains a source value at the selected record, or “Unavailable.” This palette describes water temperature measured by the instruments, not a reconstructed temperature field across the ocean.
+
+Rendering quality affects pixel density only. Automatic mode can reduce pixel density on a slower device; Smooth uses a lower density, and More detail uses a higher density. These settings do not change the data or the geographic paths.

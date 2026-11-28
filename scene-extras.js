@@ -2,6 +2,16 @@
   "use strict";
 
   const instrument = document.querySelector("#instrument-dialog");
+  const viewOptions = document.querySelector(".view-options");
+  document.addEventListener("click", (event) => {
+    if (viewOptions.open && !viewOptions.contains(event.target)) viewOptions.open = false;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && viewOptions.open) {
+      viewOptions.open = false;
+      viewOptions.querySelector("summary").focus();
+    }
+  });
   const instrumentButton = document.querySelector("#open-instrument");
   instrumentButton.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("drift:pause-playback"));

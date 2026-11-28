@@ -11,14 +11,15 @@ const reducedMotion = window.matchMedia(
 
 try {
   const mobile = window.innerWidth < 700;
+  const deviceRatio = window.devicePixelRatio || 1;
+  let quality = "auto";
+  let renderRatio = Math.min(deviceRatio, mobile ? 1.1 : 1.35);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.6),
-  );
+  renderer.setPixelRatio(renderRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -48,8 +49,8 @@ try {
   const normals = new THREE.TextureLoader().load("assets/waternormals.jpg");
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
   function seaGeometry() {
-    const rings = mobile ? 110 : 170,
-      sectors = mobile ? 112 : 176;
+    const rings = mobile ? 96 : 144,
+      sectors = mobile ? 104 : 152;
     const positions = [],
       indices = [];
     for (let r = 0; r <= rings; r++) {
@@ -227,6 +228,17 @@ try {
   const trackTime = { value: 0 };
   const recordedTime = { value: 0 },
     surfaceTrail = { value: 1 };
+  const trailWindow = { value: 14 * 86400 };
+  const routeColorMode = { value: 0 };
+  const baseRouteColor = { value: new THREE.Color(0xffe2a6) };
+  const temperatureStops = [new THREE.Color(0x7fb7e3), new THREE.Color(0xd9dfce), new THREE.Color(0xf2a386)];
+  const missingTemperature = new THREE.Color(0x98a5a7);
+  function temperatureColor(value) {
+    if (!Number.isFinite(value)) return missingTemperature;
+    const ratio = THREE.MathUtils.clamp(value / 33, 0, 1) * 2;
+    const index = Math.min(1, Math.floor(ratio));
+    return temperatureStops[index].clone().lerp(temperatureStops[index + 1], ratio - index);
+  }
   const yearStart = Date.UTC(2024, 0, 1) / 1000;
   scene.add(pathGroup);
   const atlas = createAtlas({ scene, camera, canvas });
@@ -253,7 +265,36 @@ try {
     routeId = null;
   const wantedPosition = new THREE.Vector3();
   const wantedTarget = new THREE.Vector3();
+  const displayPosition = new THREE.Vector3();
+  const previousDisplay = new THREE.Vector3();
+  const cameraShift = new THREE.Vector3();
+  const orbitOffset = new THREE.Vector3();
+  const screenPosition = new THREE.Vector3();
+  const tagOffset = new THREE.Vector3(0.7, 1.2, 0);
+  const motionStart = new THREE.Vector3();
+  let motionStarted = 0;
+  let motionDuration = 0;
+  let motionFromTime = 0;
+  let tagLabel = "Recorded position";
+  let frameCount = 0;
+  let frameTotal = 0;
   const tag = document.querySelector("#scene-tag");
+  let tagWidth = tag.offsetWidth || 180;
+  window.addEventListener("resize", () => { tagWidth = tag.offsetWidth || 180; });
+
+  function updateMotion(now) {
+    if (!points.length) return;
+    const point = points[selectedIndex];
+    const progress = motionDuration ? Math.min(1, (now - motionStarted) / motionDuration) : 1;
+    displayPosition.copy(motionStart).lerp(point, progress);
+    recordedTime.value = motionFromTime + (point.recordedTime - motionFromTime) * progress;
+    const label = progress < 1 ? "Between recorded positions" : "Recorded position";
+    if (label !== tagLabel) {
+      tagLabel = label;
+      tag.textContent = label;
+      tagWidth = tag.offsetWidth || 180;
+    }
+  }
 
   function oceanHeight(x, z, t) {
     return (
@@ -275,7 +316,8 @@ try {
   }
 
   function setRoute(detail) {
-    const previousPoint = points[selectedIndex]?.clone();
+    updateMotion(performance.now());
+    const previousPoint = points.length ? displayPosition.clone() : null;
     const newRoute = routeId !== detail.id;
     if (newRoute) {
       surfaceOrbit = false;
@@ -284,6 +326,7 @@ try {
       points = rows.map((row) => {
         const point = geoToWorld(row.longitude, row.latitude, 2.1);
         point.recordedTime = row.time.getTime() / 1000 - yearStart;
+        point.sst = row.sst;
         return point;
       });
       disposePaths();
@@ -292,6 +335,7 @@ try {
         if (segment.length > 1) {
           const surfacePoints = [segment[0]];
           const observationTimes = [segment[0].recordedTime];
+          const colours = temperatureColor(segment[0].sst).toArray();
           for (let i = 1; i < segment.length; i++) {
             const a = segment[i - 1],
               b = segment[i],
@@ -302,6 +346,10 @@ try {
                 a.recordedTime +
                   ((b.recordedTime - a.recordedTime) * j) / steps,
               );
+              const temperature = Number.isFinite(a.sst) && Number.isFinite(b.sst)
+                ? a.sst + (b.sst - a.sst) * j / steps
+                : null;
+              colours.push(...temperatureColor(temperature).toArray());
             }
           }
           const geometry = new THREE.BufferGeometry().setFromPoints(
@@ -311,8 +359,11 @@ try {
             "recordedTime",
             new THREE.Float32BufferAttribute(observationTimes, 1),
           );
+          geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
           const material = new THREE.LineBasicMaterial({
-            color: 0xffe2a6,
+            color: 0xffffff,
+            vertexColors: true,
+            toneMapped: false,
             transparent: true,
             opacity: 0.94,
           });
@@ -320,6 +371,9 @@ try {
             shader.uniforms.trackTime = trackTime;
             shader.uniforms.activeRecordedTime = recordedTime;
             shader.uniforms.surfaceTrail = surfaceTrail;
+            shader.uniforms.trailWindow = trailWindow;
+            shader.uniforms.routeColorMode = routeColorMode;
+            shader.uniforms.baseRouteColor = baseRouteColor;
             shader.vertexShader = shader.vertexShader
               .replace(
                 "#include <common>",
@@ -339,13 +393,16 @@ try {
                 "void main() {",
                 `uniform float activeRecordedTime;
               uniform float surfaceTrail;
+              uniform float trailWindow;
+              uniform float routeColorMode;
+              uniform vec3 baseRouteColor;
               varying float vRecordedTime;
               void main() {
-                if(surfaceTrail>0.5&&(vRecordedTime>activeRecordedTime||vRecordedTime<activeRecordedTime-1209600.0))discard;`,
+                if(surfaceTrail>0.5&&(vRecordedTime>activeRecordedTime||vRecordedTime<activeRecordedTime-trailWindow))discard;`,
               )
               .replace(
                 "#include <color_fragment>",
-                "#include <color_fragment>\nif(vRecordedTime>activeRecordedTime)diffuseColor.a*=0.18;",
+                "#include <color_fragment>\ndiffuseColor.rgb=mix(baseRouteColor,diffuseColor.rgb,routeColorMode);\nif(vRecordedTime>activeRecordedTime)diffuseColor.a*=0.18;",
               );
           };
           pathGroup.add(new THREE.Line(geometry, material));
@@ -359,7 +416,11 @@ try {
       addSegment();
     }
     selectedIndex = detail.index;
-    recordedTime.value = points[selectedIndex]?.recordedTime || 0;
+    motionStarted = performance.now();
+    motionDuration = newRoute || reducedMotion ? 0 : detail.transitionMs || 0;
+    motionStart.copy(motionDuration && previousPoint ? previousPoint : points[selectedIndex]);
+    motionFromTime = motionDuration ? recordedTime.value : points[selectedIndex].recordedTime;
+    updateMotion(motionStarted);
     following = true;
     if (newRoute && points.length && view === "surface") {
       const focus = points[selectedIndex] || points[0];
@@ -371,7 +432,7 @@ try {
       points[selectedIndex] &&
       view === "surface"
     ) {
-      const shift = points[selectedIndex].clone().sub(previousPoint);
+      const shift = displayPosition.clone().sub(previousPoint);
       shift.y = 0;
       camera.position.add(shift);
       target.add(shift);
@@ -528,8 +589,9 @@ try {
     surfaceTrail.value = view === "surface" ? 1 : 0;
     document.querySelector("#trail-scope").textContent =
       view === "surface"
-        ? "Waterline trail: previous 14 days."
+        ? `Waterline trail: previous ${trailWindow.value / 86400} days.`
         : "Full visible 2024 regional record.";
+    document.querySelector("#trail-days").disabled = view !== "surface";
     canvas.style.cursor = view === "above" ? "crosshair" : "grab";
     document.body.classList.toggle("is-above", view === "above");
     document
@@ -571,13 +633,45 @@ try {
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize, { passive: true });
+  document.querySelector("#trail-days").addEventListener("change", (event) => {
+    trailWindow.value = Number(event.target.value) * 86400;
+    setView(view);
+  });
+  document.querySelector("#route-color").addEventListener("change", (event) => {
+    const temperature = event.target.value === "temperature";
+    routeColorMode.value = temperature ? 1 : 0;
+    document.body.classList.toggle("temperature-mode", temperature);
+    document.querySelector("#temperature-legend").hidden = !temperature;
+  });
+  document.querySelector("#render-quality").addEventListener("change", (event) => {
+    quality = event.target.value;
+    renderRatio = Math.min(deviceRatio, quality === "detail" ? 1.6 : quality === "smooth" ? 1 : mobile ? 1.1 : 1.35);
+    renderer.setPixelRatio(renderRatio);
+    frameCount = 0;
+    frameTotal = 0;
+    resize();
+  });
   resize();
 
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+    const frameMs = last ? now - last : 0;
+    const dt = Math.min(frameMs / 1000, 0.05);
     last = now;
     if (document.hidden) return;
+    if (quality === "auto" && frameMs > 0 && frameMs < 250) {
+      frameTotal += frameMs;
+      frameCount += 1;
+      if (frameCount >= 150) {
+        if (frameTotal / frameCount > 27 && renderRatio > 1) {
+          renderRatio = Math.max(1, renderRatio * 0.88);
+          renderer.setPixelRatio(renderRatio);
+          resize();
+        }
+        frameTotal = 0;
+        frameCount = 0;
+      }
+    }
     if (!paused) elapsed += dt;
     const t = elapsed;
     water.material.uniforms.time.value = t * 0.7 + 2.4;
@@ -589,7 +683,15 @@ try {
     halo.visible = !searching;
     let focus;
     if (following && points.length) {
-      focus = points[selectedIndex] || points[0];
+      previousDisplay.copy(displayPosition);
+      updateMotion(now);
+      if (view === "surface") {
+        cameraShift.copy(displayPosition).sub(previousDisplay);
+        cameraShift.y = 0;
+        camera.position.add(cameraShift);
+        target.add(cameraShift);
+      }
+      focus = displayPosition;
       drifter.position.x = focus.x;
       drifter.position.z = focus.z;
     } else {
@@ -613,7 +715,7 @@ try {
       wantedPosition
         .copy(wantedTarget)
         .add(
-          new THREE.Vector3(
+          orbitOffset.set(
             Math.sin(atlasYaw) * Math.cos(atlasPitch) * distance,
             Math.sin(atlasPitch) * distance,
             Math.cos(atlasYaw) * Math.cos(atlasPitch) * distance,
@@ -624,7 +726,7 @@ try {
       wantedPosition
         .copy(wantedTarget)
         .add(
-          new THREE.Vector3(
+          orbitOffset.set(
             Math.sin(surfaceYaw) * Math.cos(surfacePitch) * surfaceDistance,
             Math.sin(surfacePitch) * surfaceDistance + 1.4,
             Math.cos(surfaceYaw) * Math.cos(surfacePitch) * surfaceDistance,
@@ -652,13 +754,12 @@ try {
     if (following && view === "above") drifter.scale.setScalar(2.2);
     else drifter.scale.setScalar(1);
     renderer.render(scene, camera);
-    const screenPosition = drifter.position
-      .clone()
-      .add(new THREE.Vector3(0.7, 1.2, 0))
-      .project(camera);
+    screenPosition.copy(drifter.position).add(tagOffset).project(camera);
     if (tag) {
-      tag.style.left = `${(screenPosition.x * 0.5 + 0.5) * window.innerWidth + 12}px`;
-      tag.style.top = `${(-screenPosition.y * 0.5 + 0.5) * window.innerHeight}px`;
+      const x = Math.max(16, Math.min(window.innerWidth - tagWidth - 16,
+        (screenPosition.x * 0.5 + 0.5) * window.innerWidth + 12));
+      const y = (-screenPosition.y * 0.5 + 0.5) * window.innerHeight;
+      tag.style.transform = `translate3d(${x}px,${y}px,0)`;
       tag.style.opacity = !searching && screenPosition.z < 1 ? "1" : "0";
     }
   }

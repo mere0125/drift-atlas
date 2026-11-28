@@ -19,13 +19,15 @@ The working prototype includes:
 - an adjustable search radius
 - real spatial filtering of NOAA observations
 - interactive monthly routes and individual drifter details
-- a full-record follow mode with play/pause and a draggable timeline
+- a full-record follow mode with smooth motion, play/pause, four playback speeds and a draggable timeline
 - explicit before, near, and after stages around the selected place
 - explicit drogue status and archive limitations
 - an instrument introduction with a credited NOAA photograph
 - a record ending with per-route duration, recorded distance, gaps and archive-wide sea-anchor counts
 - calculated day, twilight and night lighting, with optional cloud cover and sea mist
 - optional locally hosted ocean field-recording audio
+- optional sea-surface-temperature route colour, with a fixed Celsius legend and grey for missing values
+- adjustable waterline trail length and rendering quality
 - route breaks wherever the regional extract has a gap longer than 12 hours
 
 The animated water and weather are illustrative. In follow mode, the drifter
@@ -41,22 +43,19 @@ Waterline and overhead views, pause/resume for the water, and the historical
 record timeline are separate controls. The waterline camera can also be
 rotated and moved closer to the instrument. Playback is accelerated.
 
-Waterline view shows the previous 14 days of track, while Sea chart retains
+Waterline view shows the previous 7, 14 or 30 days of track (14 by default), while Sea chart retains
 the full visible 2024 regional record. The selected track conforms visually
 to the illustrative waves without changing its geographic coordinates.
 Line subdivision is a rendering operation and does not create observations.
+Playback defaults to 1.5 times the original playback rate: a six-hour record
+step takes 0.6 seconds. Motion between adjacent records is interpolated;
+the readout identifies the selected NOAA record. Gaps longer than 12 hours
+are crossed without drawing or animating an invented connecting path.
 
 The project uses 2024 because it is the latest complete calendar year in the
 NOAA delayed-mode quality-controlled source used by this prototype. The source
 metadata currently reports coverage through June 18, 2025, so the interface is
 explicitly historical rather than real time.
-
-## Peer user test
-
-The public [peer-test guide](peer-test.html) includes the project URL, a short
-purpose statement and four audience tasks. Personal contact details are not
-displayed on that public page; the Courseworks PDF contains the author
-information requested for the class submission.
 
 ## Open the website locally
 

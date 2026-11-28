@@ -65,6 +65,8 @@
     journeyId: null,
     journeyIndex: 0,
     journeyTimer: null,
+    journeyEndingTimer: null,
+    journeySpeed: 1.5,
     journeyCenter: null,
     journeyRadiusKm: null,
     archiveSummary: null,
@@ -100,6 +102,7 @@
     journeyPosition: document.querySelector("#journey-position"),
     journeyDistance: document.querySelector("#journey-distance"),
     journeyDrogue: document.querySelector("#journey-drogue"),
+    journeySst: document.querySelector("#journey-sst"),
     journeyBoundaryNote: document.querySelector("#journey-boundary-note"),
   };
 
@@ -826,7 +829,7 @@
       : "After the encounter";
   }
 
-  function updateJourney(index) {
+  function updateJourney(index, transitionMs = 0) {
     const rows = state.byId.get(state.journeyId) || [];
     const match = state.matches.find((item) => item.id === state.journeyId);
     if (!rows.length || !match) return;
@@ -834,13 +837,25 @@
     state.journeyIndex = Math.max(0, Math.min(rows.length - 1, Number(index)));
     dom.journeyRange.value = String(state.journeyIndex);
     const row = rows[state.journeyIndex];
+    window.clearTimeout(state.journeyEndingTimer);
     const atEnd = state.journeyIndex === rows.length - 1;
-    document.querySelector("#journey-ending").hidden = !atEnd;
-    document.body.classList.toggle("at-record-end", atEnd);
-    if (atEnd) stopJourney();
+    document.querySelector("#journey-ending").hidden = true;
+    document.body.classList.remove("at-record-end");
+    if (atEnd) {
+      stopJourney();
+      const journeyId = state.journeyId;
+      const showEnding = () => {
+        if (state.journeyId !== journeyId || state.journeyIndex !== rows.length - 1 ||
+            dom.journey.hidden || document.body.classList.contains("is-searching")) return;
+        document.querySelector("#journey-ending").hidden = false;
+        document.body.classList.add("at-record-end");
+      };
+      if (transitionMs) state.journeyEndingTimer = window.setTimeout(showEnding, transitionMs);
+      else showEnding();
+    }
     window.dispatchEvent(
       new CustomEvent("drift:position", {
-        detail: { id: state.journeyId, rows, index: state.journeyIndex },
+        detail: { id: state.journeyId, rows, index: state.journeyIndex, transitionMs },
       }),
     );
     const distance = haversineKm(state.journeyCenter, [
@@ -857,6 +872,7 @@
     ]);
     dom.journeyDistance.textContent = `${distance.toFixed(0)} km`;
     dom.journeyDrogue.textContent = status.label.replace("Drogue ", "");
+    dom.journeySst.textContent = Number.isFinite(row.sst) ? `${row.sst.toFixed(1)} °C` : "Unavailable";
     dom.journeyRange.setAttribute("aria-valuetext", formatUtc(row.time, true));
 
     const projection = dom.journeySvg.node().__projection;
@@ -975,7 +991,7 @@
       `Drifter ${shortId(state.journeyId)}`;
     dom.journeyIntro.textContent = `Closest pass: ${formatUtc(match.closestRow.time)} - ${match.closestDistanceKm.toFixed(0)} km from your place.`;
     dom.journeyBoundaryNote.textContent =
-      "2024 regional record. Six-hour playback steps. Drag the timeline to move farther; gaps and regional boundaries shorten the visible track.";
+      "Readout: selected six-hour NOAA record. Motion between records is interpolated. Gaps longer than 12 hours stay disconnected.";
     describeJourneyEnd(rows);
     document.querySelector("#journey-first").textContent = formatUtc(
       rows[0].time,
@@ -998,6 +1014,7 @@
     dom.journey.hidden = false;
     renderJourney();
     window.dispatchEvent(new CustomEvent("drift:opened"));
+    if ((state.byId.get(id) || []).length === 1) updateJourney(0);
   }
 
   function bindJourney() {
@@ -1040,22 +1057,40 @@
       stopJourney();
       updateJourney(dom.journeyRange.value);
     });
+    document.querySelector("#playback-speed").addEventListener("change", (event) => {
+      state.journeySpeed = Number(event.target.value);
+      if (state.journeyTimer) {
+        stopJourney();
+        playJourney();
+      }
+    });
     dom.journeyPlay.addEventListener("click", () => {
       if (state.journeyTimer) {
         stopJourney();
         return;
       }
-      const rows = state.byId.get(state.journeyId) || [];
-      if (!rows.length) return;
-      if (state.journeyIndex >= rows.length - 1) updateJourney(0);
-      dom.journeyPlay.textContent = "Pause";
-      dom.journeyPlay.setAttribute("aria-pressed", "true");
-      state.journeyTimer = window.setInterval(() => {
-        const next = Math.min(rows.length - 1, state.journeyIndex + 1);
-        updateJourney(next);
-        if (next >= rows.length - 1) stopJourney();
-      }, 900);
+      playJourney();
     });
+  }
+
+  function playJourney() {
+    const rows = state.byId.get(state.journeyId) || [];
+    if (!rows.length) return;
+    if (state.journeyIndex >= rows.length - 1) updateJourney(0);
+    dom.journeyPlay.textContent = "Pause";
+    dom.journeyPlay.setAttribute("aria-pressed", "true");
+    const stepMs = 900 / state.journeySpeed;
+    const nextStep = () => {
+      const next = Math.min(rows.length - 1, state.journeyIndex + 1);
+      const gap = rows[next].time - rows[state.journeyIndex].time > GAP_LIMIT_MS;
+      updateJourney(next, gap ? 0 : stepMs);
+      if (gap) window.dispatchEvent(new CustomEvent("drift:notice", {
+        detail: { text: `Record resumes on ${formatUtc(rows[next].time)} after a data gap.` },
+      }));
+    };
+    // Start moving immediately, then keep each transition contiguous.
+    state.journeyTimer = window.setInterval(nextStep, stepMs);
+    nextStep();
   }
 
   function selectRoute(id) {
