@@ -103,7 +103,7 @@ try {
 
   const waveGLSL = `
     vec3 seaPosition = position;
-    vec2 seaXZ = vec2(position.x, -position.y);
+    vec2 seaXZ = (modelMatrix * vec4(position, 1.0)).xz - oceanOrigin;
     vec3 seaSample=sampleSea(seaXZ,time);
     vWaveHeight=seaSample.x;
     seaPosition.z+=vWaveHeight;
@@ -112,7 +112,7 @@ try {
   water.material.vertexShader = water.material.vertexShader
     .replace(
       "uniform float time;",
-      `uniform float time;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;\n${SEA_GLSL}`,
+      `uniform float time;\nuniform vec2 oceanOrigin;\nvarying float vWaveHeight;\nvarying vec2 vWaveSlope;\n${SEA_GLSL}`,
     )
     .replace(
       "mirrorCoord = modelMatrix * vec4( position, 1.0 );",
@@ -282,8 +282,10 @@ try {
   const wantedPosition = new THREE.Vector3();
   const wantedTarget = new THREE.Vector3();
   const displayPosition = new THREE.Vector3();
-  const previousDisplay = new THREE.Vector3();
   const cameraShift = new THREE.Vector3();
+  const followAnchor = new THREE.Vector3();
+  const previousAnchor = new THREE.Vector3();
+  let reframing = false;
   const orbitOffset = new THREE.Vector3();
   const screenPosition = new THREE.Vector3();
   const tagOffset = new THREE.Vector3(0.7, 1.2, 0);
@@ -322,14 +324,8 @@ try {
   }
 
   function setRoute(detail) {
-    previousDisplay.copy(displayPosition);
+    previousAnchor.copy(followAnchor);
     updateMotion(performance.now());
-    if (following && view === "surface") {
-      cameraShift.copy(displayPosition).sub(previousDisplay);
-      cameraShift.y = 0;
-      camera.position.add(cameraShift);
-      target.add(cameraShift);
-    }
     const previousPoint = points.length ? displayPosition.clone() : null;
     const newRoute = routeId !== detail.id;
     if (newRoute) {
@@ -434,20 +430,26 @@ try {
     motionFromTime = motionDuration ? recordedTime.value : points[selectedIndex].recordedTime;
     updateMotion(motionStarted);
     following = true;
+    if (newRoute) oceanOrigin.value.set(displayPosition.x, displayPosition.z);
+    if (newRoute || !detail.transitionMs) {
+      followAnchor.set(displayPosition.x, 0, displayPosition.z);
+      reframing = false;
+    }
     if (newRoute && points.length && view === "surface") {
       const focus = points[selectedIndex] || points[0];
       camera.position.set(focus.x - 3.2, 3.8, focus.z + 18);
       target.set(focus.x + (mobile ? -1.3 : 1), mobile ? 0 : 0.9, focus.z - (mobile ? 8 : 34));
     } else if (
       !newRoute &&
+      !detail.transitionMs &&
       previousPoint &&
       points[selectedIndex] &&
       view === "surface"
     ) {
-      const shift = displayPosition.clone().sub(previousPoint);
-      shift.y = 0;
-      camera.position.add(shift);
-      target.add(shift);
+      cameraShift.copy(followAnchor).sub(previousAnchor);
+      cameraShift.y = 0;
+      camera.position.add(cameraShift);
+      target.add(cameraShift);
     }
   }
 
@@ -598,6 +600,10 @@ try {
   });
   function setView(next) {
     view = next;
+    if (view === "surface" && following) {
+      followAnchor.set(displayPosition.x, 0, displayPosition.z);
+      reframing = false;
+    }
     surfaceTrail.value = view === "surface" ? 1 : 0;
     document.querySelector("#trail-scope").textContent =
       view === "surface"
@@ -702,14 +708,7 @@ try {
     halo.visible = !searching;
     let focus;
     if (following && points.length) {
-      previousDisplay.copy(displayPosition);
       updateMotion(now);
-      if (view === "surface") {
-        cameraShift.copy(displayPosition).sub(previousDisplay);
-        cameraShift.y = 0;
-        camera.position.add(cameraShift);
-        target.add(cameraShift);
-      }
       focus = displayPosition;
       drifter.position.x = focus.x;
       drifter.position.z = focus.z;
@@ -718,11 +717,11 @@ try {
       drifter.position.z = -1;
       focus = drifter.position;
     }
-    // Keep the close-up sea local to the instrument. Six hours of geographic
-    // travel must not drag the buoy through waves running at viewing speed.
-    oceanOrigin.value.set(drifter.position.x, drifter.position.z);
+    // Keep dense geometry near the instrument, but anchor the wave field to
+    // the start of this route so drift remains visible relative to the sea.
     water.position.set(drifter.position.x, 0, drifter.position.z);
-    sampleSea(0, 0, trackTime.value, seaSample, waveStrength.value);
+    sampleSea(drifter.position.x - oceanOrigin.value.x,
+      drifter.position.z - oceanOrigin.value.y, trackTime.value, seaSample, waveStrength.value);
     drifter.position.y = seaSample.height + 0.03;
     seaNormal.set(-seaSample.dx, 1, -seaSample.dz).normalize();
     floatOrientation.setFromUnitVectors(upright, seaNormal);
@@ -732,6 +731,29 @@ try {
       0,
       drifter.position.z,
     );
+    if (following && view === "surface") {
+      previousAnchor.copy(followAnchor);
+      const limit = (mobile ? 0.85 : 6) *
+        (surfaceOrbit ? Math.min(1, surfaceDistance / 18) : 1);
+      let separation = Math.hypot(focus.x - followAnchor.x, focus.z - followAnchor.z);
+      if (separation > limit) reframing = true;
+      if (reframing) {
+        followAnchor.lerp(focus, reducedMotion ? 1 : 1 - Math.exp(-dt * 0.8));
+        followAnchor.y = 0;
+        separation = Math.hypot(focus.x - followAnchor.x, focus.z - followAnchor.z);
+        const maximum = limit * 1.1;
+        if (separation > maximum) {
+          const remaining = maximum / separation;
+          followAnchor.x = focus.x + (followAnchor.x - focus.x) * remaining;
+          followAnchor.z = focus.z + (followAnchor.z - focus.z) * remaining;
+        }
+        if (separation < limit * 0.3) reframing = false;
+      }
+      cameraShift.copy(followAnchor).sub(previousAnchor);
+      cameraShift.y = 0;
+      camera.position.add(cameraShift);
+      target.add(cameraShift);
+    }
     if (view === "above") {
       const distance = (mobile ? 680 : 285) * atlasZoom;
       wantedTarget.set(0, 0, mobile ? 75 : 0);
@@ -745,7 +767,8 @@ try {
           ),
         );
     } else if (surfaceOrbit) {
-      wantedTarget.set(focus.x, 0.4, focus.z);
+      const framing = following ? followAnchor : focus;
+      wantedTarget.set(framing.x, 0.4, framing.z);
       wantedPosition
         .copy(wantedTarget)
         .add(
@@ -757,14 +780,14 @@ try {
         );
     } else if (following) {
       wantedPosition.set(
-        focus.x - 3.2 + pointer.x * 0.5,
+        followAnchor.x - 3.2 + pointer.x * 0.5,
         3.8 - pointer.y * 0.2,
-        focus.z + 18,
+        followAnchor.z + 18,
       );
       wantedTarget.set(
-        focus.x + (mobile ? -1.3 : 1),
+        followAnchor.x + (mobile ? -1.3 : 1),
         mobile ? 0 : 0.9,
-        focus.z - (mobile ? 8 : 34),
+        followAnchor.z - (mobile ? 8 : 34),
       );
     } else {
       wantedPosition.set(pointer.x * 0.6, 4 - pointer.y * 0.22, 24);

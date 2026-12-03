@@ -1014,10 +1014,13 @@
     dom.journey.hidden = false;
     renderJourney();
     window.dispatchEvent(new CustomEvent("drift:opened"));
-    if ((state.byId.get(id) || []).length === 1) updateJourney(0);
+    const rows = state.byId.get(id) || [];
+    if (rows.length === 1) updateJourney(0);
+    else if (rows.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) playJourney();
   }
 
   function bindJourney() {
+    document.querySelector("#open-about").addEventListener("click", stopJourney);
     document.querySelector("#journey-end").addEventListener("click", () => {
       const rows = state.byId.get(state.journeyId) || [];
       if (!rows.length) return;

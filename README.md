@@ -47,8 +47,11 @@ Waterline view shows the previous 7, 14 or 30 days of track (14 by default), whi
 the full visible 2024 regional record. The selected track conforms visually
 to the illustrative waves without changing its geographic coordinates.
 Line subdivision is a rendering operation and does not create observations.
-The close-up water is centred on the instrument so accelerated geographic
-travel does not sweep it through waves running at viewing speed. The water,
+The illustrative wave field is anchored at the first included position in a
+journey, giving drift a visible reference. Dense water geometry stays near the
+instrument for rendering quality without moving that wave field. The camera
+holds its framing while the instrument drifts, then gently follows when it
+approaches the edge of the viewing area. The water,
 instrument tilt and contact ring share one illustrative wave definition in
 `sea-motion.js`. The instrument's orientation eases toward the local surface
 normal. Wave height, tilt and model size are illustrative; the dataset does
@@ -58,6 +61,8 @@ crest highlights. View options offers Gentle, Rolling (default), and Stronger
 swell settings. Waves on / off controls only this illustrative animation;
 Play route controls the historical positions independently. A system preference
 for reduced motion starts the sea paused, with the button labelled Waves off.
+Choosing Follow also starts the historical route unless the device requests
+reduced motion. Opening About or returning to search pauses that playback.
 Playback defaults to 1.5 times the original playback rate: a six-hour record
 step takes 0.6 seconds. Motion between adjacent records is interpolated;
 the readout identifies the selected NOAA record. Gaps longer than 12 hours
