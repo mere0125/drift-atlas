@@ -136,6 +136,8 @@
     tag.textContent = "Recorded position";
   });
   window.addEventListener("drift:reset", () => {
+    // Initial archive results arrive during the flight; keep that arrival intact.
+    if (document.body.classList.contains("is-opening")) return;
     welcome.hidden = false;
     journey.hidden = true;
     document.body.classList.remove("is-following");
