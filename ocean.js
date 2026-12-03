@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three.min.js";
 import { Water } from "./vendor/Water.js";
 import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
-import { createAtmosphere } from "./atmosphere.js?v=20261203-weather";
+import { createAtmosphere } from "./atmosphere.js?v=20261203-rain2";
 import { sampleSea, SEA_GLSL } from "./sea-motion.js?v=20261203";
 import { createOpening } from "./opening.js?v=20261203-final";
 
@@ -694,7 +694,6 @@ try {
     const t = elapsed;
     water.material.uniforms.time.value = t + 2.4;
     trackTime.value = t + 2.4;
-    atmosphere.update(dt, t);
     pathGroup.visible = following && !searching;
     atlas.showAbove(view === "above");
     drifter.visible = !searching;
@@ -792,6 +791,7 @@ try {
       target.lerp(wantedTarget, smoothing);
     }
     camera.lookAt(target);
+    atmosphere.update(dt, t);
     if (following && view === "above") drifter.scale.setScalar(2.2);
     else drifter.scale.setScalar(1);
     renderer.render(scene, camera);

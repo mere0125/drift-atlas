@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.min.js";
-import { createRain } from "./weather.js?v=20261203-weather";
+import { createRain } from "./weather.js?v=20261203-rain2";
 
 // SunCalc 1.9 uses radians and measures azimuth westwards from south.
 // The scene's north is -Z, matching its Mercator chart.
@@ -99,7 +99,8 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
   let targetMoonBrightness = 0;
   let followDaylight = true;
   let selectedRow = null;
-  let mood = "clear";
+  const weatherSelect = document.querySelector("#sky-mood");
+  let mood;
   const currentSun = defaultSun.clone();
   const skyNight = new THREE.Color(0x152b40);
   const skyDay = new THREE.Color(0xcde6ec);
@@ -113,10 +114,12 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
   const rain = createRain({scene,camera,water,mobile});
   const button = document.querySelector("#recorded-light");
   const note = document.querySelector("#journey-light");
-  document.querySelector("#sky-mood").addEventListener("change", (event) => {
-    mood = event.target.value;
-    document.body.classList.toggle("has-rain",mood === "rain" || mood === "heavy-rain");
-  });
+  function readWeather() {
+    mood = weatherSelect.value;
+    document.body.classList.toggle("has-rain", mood === "rain" || mood === "heavy-rain");
+  }
+  weatherSelect.addEventListener("change", readWeather);
+  readWeather();
 
   function chooseLight() {
     if (!selectedRow || !followDaylight || !window.SunCalc) {
