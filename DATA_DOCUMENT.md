@@ -1,6 +1,6 @@
 # Drift Atlas - data document
 
-Data accessed October 22, 2026 - Analysis reviewed October 25, 2026
+Position data accessed October 22, 2026 - Release reviewed December 3, 2026
 Mere Cui
 
 ## What I am planning to make
@@ -183,7 +183,7 @@ The executed notebook provides a readable audit trail: [`analysis/drift_atlas_da
 
 Updated November 27, 2026. All counts below use the unchanged 2024 regional extract.
 
-A journey ends at the last included position for the selected instrument. The eight-column working extract has no instrument end date or death code. The interface therefore reports the end of the available regional record. It does not identify a wreck, recovery, failure or lost instrument from that endpoint. A last point at December 31, 2024, 18:00 UTC is identified explicitly as reaching the extract’s year boundary.
+A journey ends at the last included position for the selected instrument. The original eight-column working extract has no instrument end date or death code. That endpoint alone cannot identify a wreck, recovery, failure or lost instrument. A last point at December 31, 2024, 18:00 UTC is identified explicitly as reaching the extract’s year boundary. The December 3 revision below adds separate NOAA instrument metadata without changing these positions.
 
 At instrument level, 113 of 150 have at least one included observation at or after their documented drogue-loss time. Of these, 98 are undrogued at every included observation, and 15 have included observations both before and after drogue loss. Another 37 retain their drogue throughout their included positions. These are counts within this extract, not a worldwide loss rate. A drogue-loss date may occur outside the region or before the first included position. No claim is made that the loss occurred within the regional box.
 
@@ -212,3 +212,51 @@ The illustrative wave field is anchored at the first included position of the se
 Updated December 3, 2026: the illustrative surface includes two shorter wave components, faster-moving fine ripple shading and more visible crest highlights. The waterline camera is closer to make vertical motion easier to see. Gentle, Rolling and Stronger swell multiply the same surface height and slopes for the water, instrument and annotations; the default is Rolling. Changing this setting eases the visual amplitude without changing any NOAA value, timestamp, search result or path coordinate. Waves on / off is independent of historical route playback. A reduced-motion system preference is respected at startup and the paused state is explicitly labelled Waves off.
 
 Choosing Follow starts the historical route automatically, except when reduced motion is requested or only one position is available. Pause, timeline scrubbing, search and About stop that playback. Surface motion and route playback remain independent controls.
+
+## Instrument metadata and release review - December 3, 2026
+
+The ending now uses a separate download from the same NOAA six-hour product,
+joined by the full instrument ID. The request selects `ID`, `deploy_date`,
+`start_date`, `end_date`, `end_lat`, `end_lon` and `typedeath` for instruments
+with a 2024 position in the original regional box, then applies `distinct()`.
+The exact URL, access date and file size are in
+[`data/noaa_metadata_download.json`](data/noaa_metadata_download.json).
+The downloaded CSV has one units row and 150 metadata rows. All 150 original
+instrument IDs match exactly once; no original positions were replaced.
+
+NOAA defines `typedeath` as 0 alive, 1 ran aground, 2 picked up by vessel,
+3 stopped transmitting, 4 sporadic transmissions, 5 bad batteries and
+6 inactive. This subset contains 73 code-0, seven code-1, one code-2 and
+69 code-3 instruments. The 77 nonzero codes cannot be described collectively
+as "lost." An instrument that stopped transmitting has an unknown physical
+fate in these records. Drogue loss is a different event.
+
+The download date does not make these live statuses: the source snapshot
+has data coverage through June 18, 2025. The interface says "active in the
+source snapshot" rather than "active now." NOAA defines `end_date` as the
+last good date/time derived by its Data Assembly Center quality control.
+The interface reports this date by day, separately from interpolated
+six-hour positions. For example, drifter 300534061651020 is coded as stopped
+transmitting, with an end date of October 26, 2024; the last included
+interpolated position is at 12:00 UTC that day. These are distinct fields.
+Drifter 300534064908260 has a November 22, 2024 metadata end date outside
+the regional extract; the application does not draw an invented path to it.
+
+Source definitions: [NOAA ERDDAP metadata](https://erddap.aoml.noaa.gov/gdp/erddap/info/drifter_6hour_qc/index.html).
+The metadata reuse has the same CC BY 4.0 terms and dataset citation as the
+position data. [`scripts/review_release.py`](scripts/review_release.py)
+validates keys, bounds, timestamps and joins, and creates the local
+[`data/drifter_endings_20261203.json`](data/drifter_endings_20261203.json).
+It also checks three route distances using independent spherical
+unit-vector calculations, skipping the same gaps longer than 12 hours.
+The results are in
+[`analysis/release_validation_20261203.json`](analysis/release_validation_20261203.json).
+
+The opening camera flight and soft clouds are procedural illustrations,
+not a geographic journey or reconstructed weather. It lasts 5.8 seconds,
+can be skipped and is bypassed for reduced-motion preferences. The overview
+map uses the same included positions, disconnected gaps and Natural Earth
+coastline as the main interface. Its date buttons return to actual included
+records. CSV export contains the selected instrument's eight original
+fields in time order; unavailable temperatures and velocities are blank,
+while the documented blank drogue-loss value retains its meaning.

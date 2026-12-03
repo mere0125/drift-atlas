@@ -1,5 +1,20 @@
 # Third-party licenses
 
+## NOAA drifter data
+
+The position extract and the instrument metadata downloaded December 3,
+2026 come from NOAA's Global Drifter Program six-hour quality-controlled
+interpolated product. They are redistributed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/.
+
+Lumpkin, Rick; Centurioni, Luca (2019). Global Drifter Program
+quality-controlled 6-hour interpolated data from ocean surface drifting
+buoys. NOAA NCEI. https://doi.org/10.25921/7ntx-z961.
+
+Changes: geographic and temporal subsetting, derived end-status JSON,
+and blank unavailable values in the optional per-instrument CSV export.
+Raw downloaded files remain unchanged in `data/`.
+
 ## D3
 
 The file `vendor/d3.min.js` is D3 7.9.0.

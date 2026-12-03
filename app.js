@@ -70,6 +70,7 @@
     journeyCenter: null,
     journeyRadiusKm: null,
     archiveSummary: null,
+    endingMetadata: null,
   };
 
   const dom = {
@@ -107,6 +108,7 @@
   };
 
   function cleanNumber(value) {
+    if (value == null || String(value).trim() === "") return null;
     const number = Number(value);
     if (!Number.isFinite(number) || number <= -999000) return null;
     return number;
@@ -805,7 +807,18 @@
       : "The last recorded position.";
     document.querySelector("#ending-scope").textContent = reachesYearEnd
       ? "This position reaches the end of the 2024 extract. The instrument’s later journey falls outside this archive."
-      : "This regional extract doesn’t tell us what happened next. The instrument may have left the region or stopped reporting.";
+      : "The visible 2024 regional record stops here. The status below comes from NOAA’s wider instrument record.";
+    const metadata = state.endingMetadata?.instruments[first.id];
+    const labels = {1:"ran aground",2:"picked up by a vessel",3:"stopped transmitting",4:"sporadic transmissions",5:"bad batteries",6:"inactive"};
+    document.querySelector("#ending-status").textContent = !metadata
+      ? "An instrument end status is not available here. A last point alone cannot establish what happened to the float."
+      : metadata.statusCode === 0
+        ? "NOAA listed it as active in the source snapshot, with data through June 18, 2025. Its live status is not shown."
+        : `NOAA status: ${labels[metadata.statusCode]}${metadata.recordEndDate ? `. Recorded end date: ${formatUtc(new Date(metadata.recordEndDate + "T00:00:00Z"))}` : ""}.${metadata.statusCode === 3 ? " The float’s physical fate is unknown here." : ""}`;
+    const endCounts = state.endingMetadata?.counts;
+    document.querySelector("#ending-instruments").textContent = endCounts
+      ? `Among these 150 instruments, NOAA lists ${endCounts[3] || 0} as stopped transmitting, ${endCounts[1] || 0} as aground and ${endCounts[2] || 0} as picked up by a vessel. Another ${endCounts[0] || 0} were active in the source snapshot, which has data through June 18, 2025. These categories are not a count of floats lost at sea.`
+      : "";
     const lost = rows.find((row) => drogueStatus(row).className === "status-lost");
     document.querySelector("#ending-drogue").textContent = lost
       ? `Sea anchor lost ${formatUtc(lost.drogueLostDate)}. The float kept reporting afterward.`
@@ -911,6 +924,10 @@
     );
     dom.journeySvg.node().__projection = projection;
     const geoPath = d3.geoPath(projection);
+    const coastGeometries = state.land.type === "FeatureCollection"
+      ? state.land.features.map(feature=>feature.geometry) : [state.land.geometry || state.land];
+    const coastLines = coastGeometries.flatMap(geometry=>geometry.type === "MultiPolygon"
+      ? geometry.coordinates.flatMap(polygon=>polygon) : geometry.type === "Polygon" ? geometry.coordinates : []);
     const line = d3
       .line()
       .x((row) => projection([row.longitude, row.latitude])[0])
@@ -941,7 +958,7 @@
       .attr("d", geoPath);
     dom.journeySvg
       .append("path")
-      .datum(state.land)
+      .datum({type:"MultiLineString",coordinates:coastLines})
       .attr("class", "journey-land")
       .attr("d", geoPath);
 
@@ -954,6 +971,12 @@
       .join("path")
       .attr("d", line);
     dom.journeySvg.append("g").attr("class", "journey-travelled");
+    const endpoints=rows.length===1?[rows[0]]:[rows[0],rows[rows.length-1]];
+    dom.journeySvg.append("g").selectAll("circle").data(endpoints).join("circle")
+      .attr("class",(_,i)=>i?"overview-end-point":"overview-start-point")
+      .attr("cx",r=>projection([r.longitude,r.latitude])[0])
+      .attr("cy",r=>projection([r.longitude,r.latitude])[1]).attr("r",5)
+      .append("title").text(r=>formatUtc(r.time,true));
 
     dom.journeySvg
       .append("path")
@@ -993,6 +1016,13 @@
     dom.journeyBoundaryNote.textContent =
       "Readout: selected six-hour NOAA record. Motion between records is interpolated. Gaps longer than 12 hours stay disconnected.";
     describeJourneyEnd(rows);
+    document.querySelector("#overview-title").textContent = `Drifter ${shortId(state.journeyId)} in 2024`;
+    const passIndex = rows.findIndex(r => r.time.getTime() === match.closestRow.time.getTime());
+    [["first",0,"First included"],["pass",passIndex,"Closest pass"],["last",rows.length-1,"Last included"]].forEach(([key,index,label])=>{
+      const button=document.querySelector(`#overview-${key}`);
+      button.dataset.index=String(index);
+      button.textContent=`${label} - ${formatUtc(rows[index].time)}`;
+    });
     document.querySelector("#journey-first").textContent = formatUtc(
       rows[0].time,
     );
@@ -1020,6 +1050,21 @@
   }
 
   function bindJourney() {
+    const overview = document.querySelector("#record-overview");
+    document.querySelector("#overview-record").addEventListener("click",()=> {
+      stopJourney(); overview.showModal(); renderJourney();
+    });
+    document.querySelector("#close-overview").addEventListener("click",()=>overview.close());
+    ["first","pass","last"].forEach(key=>document.querySelector(`#overview-${key}`).addEventListener("click",event=>{
+      overview.close(); stopJourney(); updateJourney(Number(event.currentTarget.dataset.index));
+    }));
+    document.querySelector("#download-record").addEventListener("click",()=>{
+      const rows=state.byId.get(state.journeyId)||[];
+      const data=rows.map(r=>({ID:r.id,time:r.time.toISOString(),latitude:r.latitude,longitude:r.longitude,ve:r.ve,vn:r.vn,sst:r.sst,drogue_lost_date:r.drogueLostRaw}));
+      const url=URL.createObjectURL(new Blob([d3.csvFormat(data)],{type:"text/csv;charset=utf-8"}));
+      const link=document.createElement("a");link.href=url;link.download=`drifter-${state.journeyId}-2024-regional.csv`;
+      link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
     document.querySelector("#open-about").addEventListener("click", stopJourney);
     document.querySelector("#journey-end").addEventListener("click", () => {
       const rows = state.byId.get(state.journeyId) || [];
@@ -1252,10 +1297,12 @@
     bindJourney();
 
     try {
-      const [csvText, topology] = await Promise.all([
+      const [csvText, topology, endingMetadata] = await Promise.all([
         d3.text(DATA_URL),
         d3.json(LAND_URL),
+        d3.json("data/drifter_endings_20261203.json").catch(()=>null),
       ]);
+      state.endingMetadata = endingMetadata;
 
       const rows = d3.csvParse(csvText);
       state.data = rows

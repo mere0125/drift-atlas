@@ -1,0 +1,5 @@
+{
+  "url": "https://erddap.aoml.noaa.gov/gdp/erddap/tabledap/drifter_6hour_qc.csv?ID,deploy_date,start_date,end_date,end_lat,end_lon,typedeath&time%3E=2024-01-01T00%3A00%3A00Z&time%3C2025-01-01T00%3A00%3A00Z&latitude%3E=30&latitude%3C=50&longitude%3E=-75&longitude%3C=-40&distinct()",
+  "accessed": "2026-12-03",
+  "bytes": 12800
+}

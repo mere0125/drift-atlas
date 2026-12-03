@@ -29,6 +29,10 @@ The working prototype includes:
 - optional sea-surface-temperature route colour, with a fixed Celsius legend and grey for missing values
 - adjustable waterline trail length and rendering quality
 - route breaks wherever the regional extract has a gap longer than 12 hours
+- a 5.8-second cloud-to-water opening, with Skip and a reduced-motion alternative
+- a whole-record map with first, closest-pass and last-position shortcuts
+- a CSV download of the selected instrument's included regional positions
+- NOAA instrument end status and end date, joined separately from the position file
 
 The animated water and weather are illustrative. In follow mode, the drifter
 and its route use a local Mercator frame calculated from the actual record.
@@ -72,6 +76,33 @@ The project uses 2024 because it is the latest complete calendar year in the
 NOAA delayed-mode quality-controlled source used by this prototype. The source
 metadata currently reports coverage through June 18, 2025, so the interface is
 explicitly historical rather than real time.
+
+The ending distinguishes the last position in this regional extract from
+NOAA's separate instrument metadata. Metadata downloaded December 3, 2026
+matches all 150 instruments: 73 were active in that source snapshot, 69 had
+stopped transmitting, seven ran aground and one was picked up by a vessel.
+These are archive statuses, not live 2026 observations or a count of floats
+lost at sea. End dates are displayed by day; they are not substituted for
+the six-hour position estimates. No route is inferred beyond the extract.
+
+## Release checks - December 3, 2026
+
+Run `python3 scripts/review_release.py` to check the unchanged position file,
+the metadata join and example route distances. Results are saved in
+[`analysis/release_validation_20261203.json`](analysis/release_validation_20261203.json).
+The review found 65,625 positions, 150 instruments, no duplicate ID-time keys,
+and one metadata row per instrument. Missing temperature and velocity values
+remain unavailable. Independent vector-distance checks agree with the three
+example route summaries. The browser review covers opening/skip, searching,
+following, timeline jumps, endings, the overview map and CSV export. The
+export was checked against all 631 included positions for drifter 651020.
+Phone layouts were checked at 390 by 844 pixels. Both the transmission-stop
+ending and a year-boundary ending for an archive-active instrument were
+checked in the working interface; the browser reported no script errors.
+
+The supplied prototype requirements are covered by the introduction, source
+data, written explanation and working interactions. This review does not
+substitute for a separate final-assignment rubric.
 
 ## Open the website locally
 

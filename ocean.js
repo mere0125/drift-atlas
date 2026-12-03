@@ -4,6 +4,7 @@ import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
 import { createAtmosphere } from "./atmosphere.js";
 import { sampleSea, SEA_GLSL } from "./sea-motion.js?v=20261203";
+import { createOpening } from "./opening.js?v=20261203-final";
 
 const canvas = document.querySelector("#ocean-scene");
 const reducedMotion = window.matchMedia(
@@ -147,6 +148,7 @@ try {
   sunlight.position.copy(sun).multiplyScalar(100);
   scene.add(sunlight);
   const atmosphere = createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer });
+  const opening = createOpening({ scene, camera, target, reducedMotion, mobile });
 
   // Simplified instrument: surface sphere, protective frame, electronics and antenna.
   const drifter = new THREE.Group();
@@ -794,8 +796,10 @@ try {
       wantedTarget.set(pointer.x * 0.8, mobile ? 0 : 1, mobile ? -12 : -70);
     }
     const smoothing = reducedMotion ? 1 : 1 - Math.exp(-dt * 2.0);
-    camera.position.lerp(wantedPosition, smoothing);
-    target.lerp(wantedTarget, smoothing);
+    if (!opening.update(dt)) {
+      camera.position.lerp(wantedPosition, smoothing);
+      target.lerp(wantedTarget, smoothing);
+    }
     camera.lookAt(target);
     if (following && view === "above") drifter.scale.setScalar(2.2);
     else drifter.scale.setScalar(1);
@@ -819,4 +823,5 @@ try {
   document.querySelector(".scene-controls").hidden = true;
   document.body.classList.add("no-webgl");
   document.querySelector(".flat-chart").open = true;
+  window.dispatchEvent(new CustomEvent("drift:opening-unavailable"));
 }

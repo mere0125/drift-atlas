@@ -8,6 +8,27 @@
   const help = document.querySelector("#scene-help");
   const filterButton = document.querySelector("#toggle-filters");
   const resultButton = document.querySelector("#toggle-results");
+  let openingFallback;
+  function finishOpening() {
+    clearTimeout(openingFallback);
+    document.body.classList.remove("is-opening");
+    if (!document.body.classList.contains("is-searching") && !document.body.classList.contains("is-following")) welcome.hidden=false;
+  }
+  function startOpening() {
+    welcome.hidden=true;
+    document.body.classList.add("is-opening");
+    clearTimeout(openingFallback);
+    openingFallback=setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("drift:opening-skip")); finishOpening();
+    },9000);
+  }
+  window.addEventListener("drift:opening-end",finishOpening);
+  window.addEventListener("drift:opening-unavailable",finishOpening);
+  document.querySelector("#skip-opening").addEventListener("click",()=> {
+    window.dispatchEvent(new CustomEvent("drift:opening-skip"));
+    finishOpening();
+    document.querySelector("#begin-button").focus();
+  });
   function showResults(open) {
     document.body.classList.toggle("results-open", open);
     resultButton.setAttribute("aria-expanded", String(open));
@@ -50,6 +71,8 @@
   });
 
   function openSearch() {
+    document.body.classList.remove("is-opening");
+    welcome.hidden=true;
     if (about.open) about.close();
     search.hidden = false;
     help.hidden = false;
@@ -106,6 +129,7 @@
     if (event.key === "Escape" && !search.hidden && !about.open) closeSearch();
   });
   window.addEventListener("drift:opened", () => {
+    document.body.classList.remove("is-opening");
     closeSearch();
     welcome.hidden = true;
     document.body.classList.add("is-following");
@@ -127,6 +151,10 @@
     tag.textContent = "Surface drifter";
     window.dispatchEvent(new CustomEvent("drift:home"));
   });
-  // The sea chart is the main workspace; the waterline remains one click away.
-  openSearch();
+  document.querySelector("#replay-opening").addEventListener("click",()=> {
+    document.querySelector("#home-button").click();
+    startOpening();
+    window.dispatchEvent(new CustomEvent("drift:opening-replay"));
+  });
+  startOpening();
 })();

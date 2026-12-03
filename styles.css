@@ -1549,3 +1549,52 @@ dialog::backdrop {
     font-size: 9px;
   }
 }
+
+/* Arrival over the water. */
+#skip-opening { display:none; position:fixed; top:30px; right:32px; z-index:30; padding:10px 15px; border:0; color:#123b4d; background:#e5eeebba; border-radius:2px; font-size:14px; }
+.is-opening #skip-opening { display:block; }
+.is-opening .masthead nav, .is-opening .archive-label, .is-opening .scene-controls, .is-opening #scene-tag { visibility:hidden; }
+.is-opening .masthead { color:#143e50; text-shadow:0 1px 15px #e8f3ef; }
+.welcome { animation:arrival-copy 1.2s ease both; }
+.welcome h1 { font-size:clamp(58px,5.7vw,76px); margin-bottom:22px; white-space:nowrap; }
+.welcome > p:not(.welcome-location):not(.historical-label) { font-size:16px; line-height:1.7; }
+.welcome-location { font-size:14px; }
+.welcome .historical-label { font-size:12px; max-width:340px; line-height:1.6; }
+.welcome-actions .primary-button, .welcome-actions .quiet-button { font-size:14px; }
+#replay-opening { margin-left:22px; font-size:14px; }
+@keyframes arrival-copy { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+.ending-status { color:#e8d0a6; }
+.at-record-end #scene-tag { visibility: hidden; }
+#record-overview { width:min(1060px,calc(100vw - 40px)); max-height:90svh; padding:28px 34px; background:#082b3ded; color:#e2eee5; backdrop-filter:blur(20px); overflow:auto; }
+#record-overview::backdrop { background:#02152380; backdrop-filter:blur(7px); }
+#record-overview h2 { font:400 32px var(--serif); margin:20px 0 10px; }
+#record-overview > p { font-size:14px; line-height:1.6; }
+#record-overview .route-chart { display:block; margin:18px 0; }
+#journey-map { width:100%; height:min(44svh,420px); display:block; }
+#journey-map .journey-ocean { fill:#0b3445; }
+#journey-map .journey-land { fill:none; stroke:#a7c7bd; stroke-width:1; stroke-opacity:.7; }
+#journey-map .journey-graticule { fill:none; stroke:#bfd5ce; stroke-opacity:.18; stroke-width:1; }
+#journey-map .journey-full-route path { fill:none; stroke:#a7cece; stroke-opacity:.65; stroke-width:2; }
+#journey-map .journey-travelled path { fill:none; stroke:#efd19b; stroke-width:2.5; }
+#journey-map .journey-search-area { fill:#b0d4ce; fill-opacity:.1; stroke:#bdd6ce; stroke-opacity:.5; }
+#journey-map .journey-coordinate { fill:#cfdfd8; font-size:16px; }
+#journey-map .journey-encounter { fill:none; stroke:#c4e8db; stroke-width:2; }
+#journey-map .journey-current { fill:#fff2d1; stroke:#073449; stroke-width:2; }
+#journey-map .overview-start-point { fill:#0b3445; stroke:#f0d39c; stroke-width:2; }
+#journey-map .overview-end-point { fill:#f0d39c; stroke:#0b3445; stroke-width:2; }
+#record-overview figcaption, #record-overview .overview-source { font-size:12px; line-height:1.7; color:#c2d6d1; }
+.overview-dates { display:flex; flex-wrap:wrap; gap:12px 24px; margin:18px 0; }
+.overview-dates button { color:#ecd2aa; border:0; border-bottom:1px solid #ecd2aa55; padding:5px 0; background:none; font-size:14px; cursor:pointer; }
+@media(max-width:550px) {
+  #skip-opening { top:21px; right:18px; padding:8px 11px; }
+  .welcome { left:25px; right:25px; bottom:21vh; max-width:340px; }
+  .welcome h1 { font-size:58px; }
+  .welcome-actions { flex-direction:column; align-items:flex-start; gap:10px; }
+  .welcome-location { margin-bottom:14px; }
+  #record-overview { padding:20px 14px; }
+  #record-overview h2 { font-size:27px; }
+  #journey-map .journey-coordinate { font-size:22px; }
+  #journey-map { height:auto; }
+  .overview-dates { flex-direction:column; align-items:flex-start; gap:5px; }
+}
+@media(prefers-reduced-motion:reduce) { .welcome { animation:none; } }

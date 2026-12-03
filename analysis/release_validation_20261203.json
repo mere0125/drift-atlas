@@ -1,0 +1,50 @@
+{
+  "reviewed": "2026-12-03",
+  "positions": 65625,
+  "instruments": 150,
+  "duplicateKeys": 0,
+  "metadataJoin": "one-to-one; all IDs matched",
+  "statusCounts": {
+    "0": 73,
+    "1": 7,
+    "2": 1,
+    "3": 69
+  },
+  "sstMissing": 6690,
+  "sstMinimum": 0.167,
+  "sstMaximum": 32.015,
+  "velocityMissing": 83,
+  "trackSha256": "900f7233f0b4ae73d5e3196bcab222af00fe86e8772d568360e0a6a048db1a98",
+  "limits": [
+    "Metadata status is from the source snapshot, not a live 2026 status.",
+    "Metadata end dates are shown by day, separately from six-hour interpolated positions.",
+    "No connecting path is inferred to an endpoint outside the regional extract.",
+    "Instrument end status and drogue loss describe different events."
+  ],
+  "independentVectorDistanceChecks": {
+    "300534061651020": {
+      "positions": 631,
+      "first": "2024-05-13T00:00:00Z",
+      "last": "2024-10-26T12:00:00Z",
+      "gapCount": 3,
+      "recordedKilometres": 7109,
+      "statusCode": 3
+    },
+    "300534064908260": {
+      "positions": 399,
+      "first": "2024-05-13T00:00:00Z",
+      "last": "2024-08-20T12:00:00Z",
+      "gapCount": 0,
+      "recordedKilometres": 4521,
+      "statusCode": 3
+    },
+    "300534064909870": {
+      "positions": 932,
+      "first": "2024-05-13T00:00:00Z",
+      "last": "2024-12-31T18:00:00Z",
+      "gapCount": 0,
+      "recordedKilometres": 6312,
+      "statusCode": 0
+    }
+  }
+}

@@ -9,16 +9,17 @@
       content="Explore the western North Atlantic through real NOAA surface drifter records from 2024."
     />
     <title>Drift Atlas - Mere Cui</title>
-    <link rel="stylesheet" href="styles.css?v=20261203" />
+    <link rel="stylesheet" href="styles.css?v=20261203-final" />
     <link rel="stylesheet" href="icons.css" />
   </head>
-  <body>
+  <body class="is-opening">
     <a class="skip-link" href="#open-search">Skip to the archive search</a>
     <canvas
       id="ocean-scene"
       aria-label="Animated illustrative ocean with a surface drifter"
     ></canvas>
     <div class="scene-shade" aria-hidden="true"></div>
+    <button id="skip-opening" type="button">Skip opening</button>
     <div id="ocean-tooltip" class="ocean-tooltip" role="tooltip" hidden></div>
     <p id="scene-notice" class="scene-notice" role="status" hidden></p>
     <p id="scene-help" class="scene-help" hidden>
@@ -37,9 +38,9 @@
       </nav>
     </header>
     <main>
-      <section id="welcome" class="welcome" aria-labelledby="welcome-title">
-        <p class="welcome-location">Western North Atlantic</p>
-        <h1 id="welcome-title">Follow a drifter.</h1>
+      <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
+        <p class="welcome-location">Western North Atlantic / 2024</p>
+        <h1 id="welcome-title">Drift Atlas</h1>
         <p>
           Pick a place and find the NOAA instruments that drifted nearby. Follow
           one through its recorded journey in 2024.
@@ -60,7 +61,7 @@
           </button>
         </div>
         <p class="historical-label">
-          Historical records. This is not live tracking.
+          By Mere Cui. Historical NOAA records, with an illustrative ocean.
         </p>
       </section>
       <div id="scene-tag" class="scene-tag" aria-hidden="true">
@@ -117,17 +118,25 @@
             <p id="ending-date" class="ending-date"></p>
             <h3 id="ending-title" tabindex="-1">The last recorded position.</h3>
             <p id="ending-summary"></p>
-            <p id="ending-scope"></p>
-            <p id="ending-drogue"></p>
+            <p id="ending-status" class="ending-status"></p>
+            <button id="overview-record" type="button">View the whole record</button>
+            <button id="download-record" type="button">Download positions (CSV)</button>
             <details id="ending-context">
-              <summary>How many lost their sea anchor?</summary>
+              <summary>What this record can tell us</summary>
+              <p id="ending-scope"></p>
+              <p id="ending-drogue"></p>
               <p id="ending-archive"></p>
-              <p>A drogue can detach while the instrument keeps reporting. This extract has no instrument end-status field.</p>
+              <p id="ending-instruments"></p>
+              <p>Sea-anchor loss and a transmission stop are different events. The status above comes from separate NOAA metadata.</p>
               <a href="https://www.aoml.noaa.gov/proj/global-drifter-program/" target="_blank" rel="noopener">NOAA explains drifters and drogues</a>
             </details>
             <button id="replay-journey" type="button">Follow it again</button>
             <button id="ending-search" type="button">Find another drifter</button>
           </section>
+          <dialog id="record-overview" aria-labelledby="overview-title">
+            <button id="close-overview" class="quiet-button" type="button">Back to the sea</button>
+            <h2 id="overview-title">The whole regional record</h2>
+            <p>The included 2024 positions in the western North Atlantic. Gaps longer than 12 hours remain separate.</p>
           <figure class="route-chart">
             <svg
               id="journey-map"
@@ -135,10 +144,12 @@
               aria-label="Geographic chart of this drifter's visible regional track"
             ></svg>
             <figcaption>
-              <span class="legend-travelled"></span>recorded path
-              <span class="legend-place"></span>closest pass
+              Gold: explored path. Pale: the rest of the included record. Select a date below to return to that position.
             </figcaption>
           </figure>
+            <div class="overview-dates"><button id="overview-first" type="button"></button><button id="overview-pass" type="button"></button><button id="overview-last" type="button"></button></div>
+            <p class="overview-source">Positions: <a href="https://erddap.aoml.noaa.gov/gdp/erddap/info/drifter_6hour_qc/index.html">NOAA Global Drifter Program</a>. Coastline: Natural Earth. The download contains cleaned positions; unavailable temperature and velocity values are blank.</p>
+          </dialog>
           <div class="timeline">
             <button id="journey-play" type="button" aria-pressed="false">
               Play route
@@ -468,6 +479,8 @@
         <p>With Follow daylight on, the sun and moon positions are calculated from each selected record’s UTC time, latitude and longitude using SunCalc. The light eases between six-hour records. Daylight view keeps a bright scene for reading the chart. Light clouds, Cloud cover and Sea mist are optional atmospheric settings. Clouds, stars and wave shapes are illustrative. There are no historical weather observations in this extract.</p>
         <p>The optional sound is a coastal field recording from Whidbey Island, Washington. It creates an atmosphere for the site. It was recorded separately from the drifter observations.</p>
         <p class="about-sources">“Calm ocean waves” by <a href="https://freesound.org/people/SamsterBirdies/sounds/578524/">SamsterBirdies</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Sun and moon calculations use <a href="https://github.com/mourner/suncalc/tree/v1.9.0">SunCalc 1.9.0</a>.</p>
+        <h3>Where the records end</h3>
+        <p>Instrument end statuses are joined by full NOAA ID from separate metadata for the same 150 instruments, downloaded December 3, 2026. A transmission stop is different from sea-anchor loss. “Active” refers to the source snapshot, whose data coverage ends June 18, 2025. Metadata end dates are shown by day, separately from the six-hour interpolated positions. The opening flight, clouds and ocean are illustrative.</p>
         <h3>Movement and temperature</h3>
         <p>The readout shows the selected six-hour NOAA record. During playback, the marker moves smoothly between consecutive positions. That motion is an interpolation for display. Gaps longer than 12 hours remain disconnected and playback moves straight to the next available record.</p>
         <p>Choosing Follow starts the historical playback. Pause it at any point or move the timeline to a different date. Devices set to reduce motion start paused. The camera gives the instrument room to drift across the view, then gently reframes. Its tilt follows the same illustrative wave surface you see around it. Waves run at viewing speed while the historical record is accelerated. Wave height, instrument tilt and model size are illustrative.</p>
@@ -478,7 +491,7 @@
           quality-controlled 6-hour interpolated data from ocean surface
           drifting buoys. Western North Atlantic 2024 subset. NOAA NCEI.
           <a href="https://doi.org/10.25921/7ntx-z961">Dataset DOI</a>. Accessed
-          October 22, 2026; metadata checked November 5, 2026.
+          October 22, 2026; metadata checked December 3, 2026.
           <a
             href="https://erddap.aoml.noaa.gov/gdp/erddap/info/drifter_6hour_qc/index.html"
             >NOAA metadata</a
@@ -493,14 +506,15 @@
             <use href="assets/icons.svg#shell"></use>
           </svg>
         </button>
+        <button id="replay-opening" class="quiet-button" type="button">Replay the opening</button>
       </article>
     </dialog>
     <script src="vendor/d3.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="vendor/suncalc.js"></script>
-    <script type="module" src="ocean.js?v=20261203-drift"></script>
-    <script src="app.js?v=20261203-drift"></script>
-    <script src="experience.js"></script>
+    <script type="module" src="ocean.js?v=20261203-final"></script>
+    <script src="app.js?v=20261203-final"></script>
+    <script src="experience.js?v=20261203-final"></script>
     <script src="scene-extras.js?v=20261128"></script>
   </body>
 </html>
