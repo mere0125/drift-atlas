@@ -158,5 +158,31 @@
     startOpening();
     window.dispatchEvent(new CustomEvent("drift:opening-replay"));
   });
+
+  // Keep one flow of record information between the controls and timeline.
+  const sidebar = document.querySelector(".record-sidebar");
+  const masthead = document.querySelector(".masthead");
+  const sceneControls = document.querySelector(".scene-controls");
+  const timeline = document.querySelector(".timeline");
+  let layoutFrame = 0;
+  function scheduleRecordLayout() {
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = requestAnimationFrame(() => {
+      if (journey.hidden) return;
+      const controls = sceneControls.getBoundingClientRect();
+      const top = Math.ceil(Math.max(masthead.getBoundingClientRect().bottom, controls.height ? controls.bottom : 0) + 14);
+      const bottom = timeline.getBoundingClientRect().top - 14;
+      document.documentElement.style.setProperty("--record-top", `${top}px`);
+      document.documentElement.style.setProperty("--record-height", `${Math.max(48, bottom-top)}px`);
+      const required = document.querySelector(".record-heading").offsetHeight + document.querySelector(".record-now").scrollHeight + 12;
+      document.body.classList.toggle("compact-record",window.innerWidth >= 600 && required > bottom-top);
+    });
+  }
+  const recordLayoutObserver = new ResizeObserver(scheduleRecordLayout);
+  [masthead,sceneControls,timeline].forEach(element=>recordLayoutObserver.observe(element));
+  window.addEventListener("resize",scheduleRecordLayout);
+  window.addEventListener("drift:opened",()=>{sidebar.scrollTop=0;scheduleRecordLayout();});
+  window.addEventListener("drift:position",scheduleRecordLayout);
+  document.fonts?.ready.then(scheduleRecordLayout);
   startOpening();
 })();

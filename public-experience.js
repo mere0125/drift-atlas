@@ -317,6 +317,7 @@
       $("#comparison-empty").hidden=!!candidates.length;
       if(candidates.length) selectComparison();
     });
+    $("#compare-ending").addEventListener("click",()=>$("#open-comparison").click());
     $("#comparison-select").addEventListener("change",selectComparison);
     $("#comparison-first").addEventListener("click",()=>{stopPair();updatePair(0);});
     $("#comparison-last").addEventListener("click",()=>{stopPair();updatePair(common.length-1);});

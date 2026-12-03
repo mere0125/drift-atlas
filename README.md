@@ -24,7 +24,7 @@ The working prototype includes:
 - explicit drogue status and archive limitations
 - an instrument introduction with a credited NOAA photograph
 - a record ending with per-route duration, recorded distance, gaps and archive-wide sea-anchor counts
-- calculated day, twilight and night lighting, with optional cloud cover and sea mist
+- calculated day, twilight and night lighting, with optional clouds, sea mist and illustrative rain
 - optional locally hosted ocean field-recording audio
 - optional sea-surface-temperature route colour, with a fixed Celsius legend and grey for missing values
 - adjustable waterline trail length and automatic rendering adaptation
@@ -118,6 +118,22 @@ last-viewed position can be resumed without starting playback.
 The Rendering menu has been removed. Pixel density still adapts in the
 background. Last-viewed links stay in local browser storage; the project
 does not send this history to an account or server.
+
+The record controls and current readout now share one column. When a short
+window cannot fit them, the readout moves to the right; smaller phone
+layouts retain a scrollable column. Its bounds are measured between the
+scene controls and timeline. Action links use the same 14px font and weight.
+Compare drifters is visible beside Choose another and is also available at
+the record ending. Checks at 1280 by 720, 900 by 560 and 390 by 844 cover
+the normal and short layouts, direct comparison access and the temperature
+legend. Measured panel bounds do not overlap in the reviewed short layout.
+
+Rain and Heavy rain are optional illustrative modes with particle streaks,
+surface rings and cloud shading. They are labelled as illustrative in the
+selector and footer. Changing weather left the selected date, coordinates,
+distance, drogue status and SST unchanged. The rainfall is procedural;
+neither its intensity nor its drop positions are NOAA measurements. It does
+not alter the trajectory or the selected wave-strength setting.
 
 The supplied prototype requirements are covered by the introduction, source
 data, written explanation and working interactions. This review does not

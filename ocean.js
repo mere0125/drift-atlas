@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three.min.js";
 import { Water } from "./vendor/Water.js";
 import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
-import { createAtmosphere } from "./atmosphere.js";
+import { createAtmosphere } from "./atmosphere.js?v=20261203-weather";
 import { sampleSea, SEA_GLSL } from "./sea-motion.js?v=20261203";
 import { createOpening } from "./opening.js?v=20261203-final";
 
@@ -146,7 +146,7 @@ try {
   const sunlight = new THREE.DirectionalLight(0xe6f7ff, 3.8);
   sunlight.position.copy(sun).multiplyScalar(100);
   scene.add(sunlight);
-  const atmosphere = createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer });
+  const atmosphere = createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer, camera, mobile });
   const opening = createOpening({ scene, camera, target, reducedMotion, mobile });
 
   // Simplified instrument: surface sphere, protective frame, electronics and antenna.
@@ -632,7 +632,7 @@ try {
     pauseButton.textContent = paused ? "Waves off" : "Waves on";
     pauseButton.setAttribute(
       "aria-label",
-      paused ? "Waves off - start wave animation" : "Waves on - pause wave animation",
+      paused ? "Waves off - start sea and weather animation" : "Waves on - pause sea and weather animation",
     );
   }
   describeWaveMotion();

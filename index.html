@@ -20,7 +20,7 @@
     <meta property="og:image:alt" content="Drift Atlas, with an illustrative ocean and a surface drifter." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261203-public" />
+    <link rel="stylesheet" href="styles.css?v=20261203-weather" />
     <link rel="stylesheet" href="icons.css" />
   </head>
   <body class="is-opening">
@@ -87,23 +87,26 @@
       >
         <div id="journey-empty" hidden></div>
         <div id="journey-player" hidden>
+          <aside class="record-sidebar" aria-label="Selected drifter and current record">
           <div class="record-heading">
             <p id="journey-id"></p>
             <h2 id="journey-title">Following a drifter</h2>
             <p id="journey-intro"></p>
             <p id="trail-scope">Waterline trail: previous 14 days.</p>
+            <div class="record-link-row">
             <button id="change-drifter" type="button">
-              Choose another drifter
+              Choose another
               <svg class="shell-icon" aria-hidden="true" focusable="false">
                 <use href="assets/icons.svg#shell"></use>
               </svg>
             </button>
+            <button id="open-comparison" type="button">Compare drifters</button>
+            </div>
             <button id="journey-end" class="ending-link" type="button">Where does this record end?</button>
             <details class="journey-actions">
               <summary>Explore this record</summary>
               <div>
                 <button id="journey-overview" type="button">View the whole record</button>
-                <button id="open-comparison" type="button">Compare with another drifter</button>
                 <button id="anchor-event" type="button" hidden>Jump to sea-anchor loss</button>
                 <button id="share-record" data-share-position type="button">Share this position</button>
               </div>
@@ -129,11 +132,12 @@
               <div><dt>Water temperature</dt><dd id="journey-sst">-</dd></div>
             </dl>
           </div>
+          </aside>
           <div id="temperature-legend" class="temperature-legend" hidden>
             <p>Sea-surface temperature</p>
             <div class="temperature-ramp" aria-hidden="true"></div>
             <div class="temperature-ticks"><span>0 °C</span><span>16.5 °C</span><span>33 °C</span></div>
-            <small>Grey segments have no temperature value.</small>
+            <small>Grey = no value</small>
           </div>
           <section id="journey-ending" class="journey-ending" aria-labelledby="ending-title" hidden>
             <p id="ending-date" class="ending-date"></p>
@@ -143,6 +147,7 @@
             <button id="overview-record" type="button">View the whole record</button>
             <button id="download-record" type="button">Download positions (CSV)</button>
             <button id="share-ending" data-share-position type="button">Share this position</button>
+            <button id="compare-ending" type="button">Compare drifters</button>
             <details id="ending-context">
               <summary>What this record can tell us</summary>
               <p id="ending-scope"></p>
@@ -221,7 +226,7 @@
         id="pause-ocean"
         type="button"
         aria-pressed="false"
-        aria-label="Waves on - pause wave animation"
+        aria-label="Waves on - pause sea and weather animation"
       >
         Waves on
       </button>
@@ -253,10 +258,12 @@
         Hide controls
       </button>
       <button id="recorded-light" type="button" aria-pressed="true" title="Calculate sunlight from the selected date and position">Follow daylight</button>
-      <select id="sky-mood" aria-label="Illustrative sky conditions" title="Atmospheric setting. Historical weather is not included in these records.">
+      <select id="sky-mood" aria-label="Illustrative scene weather" title="Visual weather only. The NOAA position dataset does not contain rain or historical weather.">
         <option value="clear">Light clouds</option>
         <option value="overcast">Cloud cover</option>
         <option value="mist">Sea mist</option>
+        <option value="rain">Rain (illustrative)</option>
+        <option value="heavy-rain">Heavy rain (illustrative)</option>
       </select>
       <button id="ocean-sound" type="button" aria-pressed="false" aria-label="Turn on ocean sound">Sound off</button>
       <details class="view-options">
@@ -269,7 +276,7 @@
       </details>
     </div>
     <footer class="scene-footer">
-      <p>Ocean scene is illustrative. Positions are NOAA records.</p>
+      <p>Weather and waves are illustrative. Positions are NOAA records.</p>
       <p>Mere Cui</p>
     </footer>
     <dialog id="journeys-dialog" class="archive-dialog" aria-labelledby="journeys-title">
@@ -536,11 +543,11 @@
           gap; it does not establish that the instrument stopped moving.
         </p>
         <h3>Light and sound</h3>
-        <p>With Follow daylight on, the sun and moon positions are calculated from each selected record’s UTC time, latitude and longitude using SunCalc. The light eases between six-hour records. Daylight view keeps a bright scene for reading the chart. Light clouds, Cloud cover and Sea mist are optional atmospheric settings. Clouds, stars and wave shapes are illustrative. There are no historical weather observations in this extract.</p>
+        <p>With Follow daylight on, the sun and moon positions are calculated from each selected record’s UTC time, latitude and longitude using SunCalc. The light eases between six-hour records. Daylight view keeps a bright scene for reading the chart. Light clouds, Cloud cover, Sea mist, Rain and Heavy rain are optional visual settings. Rain, cloud cover, stars and wave shapes are illustrative; they do not reconstruct the weather at that recorded place or time. There are no historical weather observations in this extract.</p>
         <p>The optional sound is a coastal field recording from Whidbey Island, Washington. It creates an atmosphere for the site. It was recorded separately from the drifter observations.</p>
         <p class="about-sources">“Calm ocean waves” by <a href="https://freesound.org/people/SamsterBirdies/sounds/578524/">SamsterBirdies</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Sun and moon calculations use <a href="https://github.com/mourner/suncalc/tree/v1.9.0">SunCalc 1.9.0</a>.</p>
         <h3>Exploring and sharing</h3>
-        <p>Recorded journeys offers a few starting points. While following a drifter, open Explore this record to see the whole route, compare another matching instrument, or share the selected position. Comparisons use positions at exactly the same UTC time. Their map fits both included tracks; two instruments cannot describe every surrounding current.</p>
+        <p>Recorded journeys offers a few starting points. While following a drifter, choose Compare drifters beside Choose another to compare a matching instrument. Explore this record contains the whole-route view and sharing options. Comparisons use positions at exactly the same UTC time. Their map fits both included tracks; two instruments cannot describe every surrounding current.</p>
         <p>A shared link opens the chosen date with playback paused. Recorded journeys also lets you continue your last visit, saved on this device.</p>
         <h3>Where the records end</h3>
         <p>Instrument end statuses are joined by full NOAA ID from separate metadata for the same 150 instruments, downloaded December 3, 2026. A transmission stop is different from sea-anchor loss. “Active” refers to the source snapshot, whose data coverage ends June 18, 2025. Metadata end dates are shown by day, separately from the six-hour interpolated positions. The opening flight, clouds and ocean are illustrative.</p>
@@ -575,10 +582,10 @@
     <script src="vendor/d3.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="vendor/suncalc.js"></script>
-    <script type="module" src="ocean.js?v=20261203-public"></script>
-    <script src="public-experience.js?v=20261203-public"></script>
+    <script type="module" src="ocean.js?v=20261203-weather"></script>
+    <script src="public-experience.js?v=20261203-weather"></script>
     <script src="app.js?v=20261203-public"></script>
-    <script src="experience.js?v=20261203-arrival"></script>
+    <script src="experience.js?v=20261203-weather"></script>
     <script src="scene-extras.js?v=20261128"></script>
   </body>
 </html>

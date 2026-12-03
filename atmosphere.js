@@ -1,4 +1,5 @@
 import * as THREE from "./vendor/three.min.js";
+import { createRain } from "./weather.js?v=20261203-weather";
 
 // SunCalc 1.9 uses radians and measures azimuth westwards from south.
 // The scene's north is -Z, matching its Mercator chart.
@@ -11,11 +12,12 @@ function celestialDirection(position) {
   );
 }
 
-export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer }) {
+export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere, renderer, camera, mobile }) {
   const uniforms = sky.material.uniforms;
   uniforms.cloudTime = { value: 0 };
   uniforms.sceneDaylight = { value: 1 };
   uniforms.cloudCover = { value: 0.63 };
+  uniforms.rainShade = { value: 0 };
   uniforms.moonDirection = { value: new THREE.Vector3(0, -1, 0) };
   uniforms.moonBrightness = { value: 0 };
   water.material.uniforms.sceneDaylight = uniforms.sceneDaylight;
@@ -29,6 +31,7 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
       uniform float cloudTime;
       uniform float sceneDaylight;
       uniform float cloudCover;
+      uniform float rainShade;
       uniform vec3 moonDirection;
       uniform float moonBrightness;
       float hashCloud(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -84,6 +87,8 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
       cloudDay=mix(cloudDay,vec3(0.78,0.43,0.33),lowSun*0.45);
       vec3 cloudNight=mix(vec3(0.012,0.026,0.043),vec3(0.055,0.078,0.11),cloud);
       retColor=mix(retColor,mix(cloudNight,cloudDay,sceneDaylight),coverage);
+      vec3 rainSky=mix(vec3(.009,.023,.039),vec3(.20,.30,.34),sceneDaylight);
+      retColor=mix(retColor,rainSky,rainShade*.68);
       gl_FragColor=vec4(retColor,1.0);
     `);
 
@@ -103,10 +108,14 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
   const lightNight = new THREE.Color(0x718ebd);
   const lightDay = new THREE.Color(0xe6f7ff);
   const lightWarm = new THREE.Color(0xffbf83);
+  const wetSky = new THREE.Color(0x71949f);
+  const wetWater = new THREE.Color(0x164d5b);
+  const rain = createRain({scene,camera,water,mobile});
   const button = document.querySelector("#recorded-light");
   const note = document.querySelector("#journey-light");
   document.querySelector("#sky-mood").addEventListener("change", (event) => {
     mood = event.target.value;
+    document.body.classList.toggle("has-rain",mood === "rain" || mood === "heavy-rain");
   });
 
   function chooseLight() {
@@ -160,22 +169,28 @@ export function createAtmosphere({ scene, sky, water, sun, sunlight, hemisphere,
       uniforms.moonBrightness.value = THREE.MathUtils.lerp(uniforms.moonBrightness.value, targetMoonBrightness, ease);
       uniforms.sceneDaylight.value = THREE.MathUtils.lerp(uniforms.sceneDaylight.value, targetDaylight, ease);
       uniforms.cloudTime.value = elapsed;
-      uniforms.cloudCover.value = THREE.MathUtils.lerp(uniforms.cloudCover.value, mood === "clear" ? 0.63 : 0.30, ease);
+      const rainTarget=mood === "heavy-rain" ? 1 : mood === "rain" ? .48 : 0;
+      uniforms.rainShade.value=THREE.MathUtils.lerp(uniforms.rainShade.value,rainTarget,ease);
+      const shade=uniforms.rainShade.value;
+      uniforms.cloudCover.value = THREE.MathUtils.lerp(uniforms.cloudCover.value, mood === "clear" ? 0.63 : rainTarget ? .18 : .30, ease);
       const day = uniforms.sceneDaylight.value;
       const moon = uniforms.moonBrightness.value;
       scene.fog.color.copy(skyNight).lerp(skyDay, day);
-      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, mood === "mist" ? 0.009 : 0.00048, ease);
+      scene.fog.color.lerp(wetSky,shade*day*.65);
+      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, mood === "mist" ? .009 : rainTarget ? .0012+rainTarget*.0018 : .00048, ease);
       hemisphere.color.copy(lightNight).lerp(skyDay, day);
-      hemisphere.intensity = THREE.MathUtils.lerp(0.65, 2.3, day);
+      hemisphere.intensity = THREE.MathUtils.lerp(0.65, 2.3, day)*(1-shade*.32);
       sunlight.color.copy(lightNight).lerp(lightDay, day);
       sunlight.color.lerp(lightWarm, Math.exp(-Math.abs(currentSun.y) * 13) * day * 0.55);
-      sunlight.intensity = (Math.max(0, currentSun.y) * 4.2 * day + moon * 0.25) * (mood === "clear" ? 1 : 0.48);
+      sunlight.intensity = (Math.max(0, currentSun.y) * 4.2 * day + moon * 0.25) * (mood === "clear" ? 1 : rainTarget ? .14 : .48);
       const lightDirection = currentSun.y > 0 ? currentSun : uniforms.moonDirection.value;
       sunlight.position.copy(lightDirection).multiplyScalar(100);
       water.material.uniforms.sunDirection.value.copy(lightDirection);
       water.material.uniforms.sunColor.value.copy(sunlight.color).multiplyScalar(day * 0.9 + moon * 0.18 + 0.015);
       water.material.uniforms.waterColor.value.copy(waterNight).lerp(waterDay, day);
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.72, 0.92, day);
+      water.material.uniforms.waterColor.value.lerp(wetWater,shade*day*.5);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.72, 0.92, day)-shade*day*.07;
+      rain.update(dt,elapsed,rainTarget,day);
       document.body.classList.toggle("night-scene", day < 0.45);
     },
   };

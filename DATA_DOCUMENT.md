@@ -193,7 +193,7 @@ NOAA explains drogue presence and instrument end status at https://www.aoml.noaa
 
 SunCalc 1.9.0 calculates the sun and moon directions at the selected UTC timestamp, latitude and longitude. Angles are converted to the scene’s north (-Z), east (+X), up (+Y) frame. The rendering eases between samples. Daylight, twilight and night labels use solar elevation above 0 degrees, between 0 and -6 degrees, and below -6 degrees respectively. A continuous artistic lighting blend extends to -12 degrees. The sea chart uses a flat local frame, so its lighting is evaluated at the selected drifter rather than rendering spatially varying daylight over the entire map.
 
-Clouds, mist, wave shapes and star locations are illustrative. Weather choices are independent user settings, not weather observations or reconstructed conditions. The moon disk is stylized and slightly enlarged. The optional ocean field recording is a separate CC0 coastal recording, credited in About and THIRD_PARTY_LICENSES.md. Playback is opt-in and pauses in a background tab.
+Clouds, mist, rain, wave shapes and star locations are illustrative. Weather choices are independent user settings, not weather observations or reconstructed conditions. The moon disk is stylized and slightly enlarged. The optional ocean field recording is a separate CC0 coastal recording, credited in About and THIRD_PARTY_LICENSES.md. Playback is opt-in and pauses in a background tab.
 
 ## Playback and temperature display
 
@@ -296,3 +296,17 @@ paused and validate all requested fields against the local archive. They
 do not imply a live position. The last-viewed link is saved only in local
 browser storage and can be resumed from Recorded journeys. No new data
 source, tracking service or account is needed for these functions.
+
+### Rain as a visual setting
+
+Rain and Heavy rain were added as explicitly illustrative scene options on
+December 3, 2026. The source position file has no precipitation, cloud or
+wind-weather variables. Particle positions, fall speeds, droplet density,
+surface rings and cloud shading in `weather.js` are procedural visual
+choices without physical measurement units. They do not reconstruct the
+conditions experienced by a drifter or explain why its route changed.
+The rings follow the same illustrative wave-height function as the water.
+The selected NOAA position, timestamp, SST and drogue fields are unaffected,
+as is the independently selected wave strength. The Waves on/off control
+pauses the shared illustrative sea/weather clock. Reduced-motion devices
+start that clock paused. Historical route playback remains separate.
