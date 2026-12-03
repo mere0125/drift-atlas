@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mere0125.github.io/drift-atlas/sitemap.xml

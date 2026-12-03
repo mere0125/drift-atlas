@@ -866,11 +866,8 @@
       if (transitionMs) state.journeyEndingTimer = window.setTimeout(showEnding, transitionMs);
       else showEnding();
     }
-    window.dispatchEvent(
-      new CustomEvent("drift:position", {
-        detail: { id: state.journeyId, rows, index: state.journeyIndex, transitionMs },
-      }),
-    );
+    window.driftJourneySnapshot = { id: state.journeyId, rows, index: state.journeyIndex, transitionMs };
+    window.dispatchEvent(new CustomEvent("drift:position", { detail: window.driftJourneySnapshot }));
     const distance = haversineKm(state.journeyCenter, [
       row.longitude,
       row.latitude,
@@ -1032,7 +1029,7 @@
     updateJourney(state.journeyIndex);
   }
 
-  function openJourney(id) {
+  function openJourney(id, { autoplay = true } = {}) {
     if (state.dirty) return;
     stopJourney();
     state.journeyId = id;
@@ -1046,7 +1043,7 @@
     window.dispatchEvent(new CustomEvent("drift:opened"));
     const rows = state.byId.get(id) || [];
     if (rows.length === 1) updateJourney(0);
-    else if (rows.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) playJourney();
+    else if (autoplay && rows.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) playJourney();
   }
 
   function bindJourney() {
@@ -1084,6 +1081,7 @@
     window.addEventListener("drift:search-open", stopJourney);
     window.addEventListener("drift:home", () => {
       stopJourney();
+      window.driftJourneySnapshot = null;
       document.body.classList.remove("at-record-end");
     });
     window.addEventListener("drift:pause-playback", stopJourney);
@@ -1178,6 +1176,7 @@
       state.selectedId = null;
       stopJourney();
       state.journeyId = null;
+      window.driftJourneySnapshot = null;
       dom.journeyPlayer.hidden = true;
       dom.journeyEmpty.hidden = false;
       window.dispatchEvent(new CustomEvent("drift:reset"));
@@ -1207,9 +1206,13 @@
   }
 
   function setDefaultSearch() {
-    state.month = DEFAULT_STATE.month;
-    state.center = [...DEFAULT_STATE.center];
-    state.radiusKm = DEFAULT_STATE.radiusKm;
+    applySearch(DEFAULT_STATE);
+  }
+
+  function applySearch({ month, center, radiusKm }) {
+    state.month = month;
+    state.center = [...center];
+    state.radiusKm = radiusKm;
     dom.month.value = String(state.month);
     dom.radius.value = String(state.radiusKm);
     dom.radiusOutput.value = `${state.radiusKm} km`;
@@ -1368,8 +1371,14 @@
       };
 
       state.land = topojson.feature(topology, topology.objects.land);
+      const publicExperience = window.createArchiveExperience({
+        state, applySearch, openJourney, updateJourney, stopJourney,
+        formatUtc, formatCoordinate, haversineKm, drogueStatus,
+        splitAtGaps,
+      });
       renderHero();
       setDefaultSearch();
+      publicExperience.restore();
       dom.mapLoading.classList.add("is-hidden");
       document.querySelector("#quick-follow").disabled = false;
       document.querySelector("#quick-follow").textContent =

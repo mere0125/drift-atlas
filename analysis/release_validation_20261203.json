@@ -46,5 +46,23 @@
       "recordedKilometres": 6312,
       "statusCode": 0
     }
+  },
+  "comparisonReference": {
+    "ids": [
+      "300534061651020",
+      "300534064908260"
+    ],
+    "sharedTimestamps": 399,
+    "first": "2024-05-13T00:00:00Z",
+    "last": "2024-08-20T12:00:00Z",
+    "firstSeparationKm": 0.0911,
+    "lastSeparationKm": 222.89
+  },
+  "curatedFullYear": {
+    "id": "300234061193830",
+    "positions": 1464,
+    "first": "2024-01-01T00:00:00Z",
+    "last": "2024-12-31T18:00:00Z",
+    "drogueLossDate": "2024-07-05T00:00:00Z"
   }
 }

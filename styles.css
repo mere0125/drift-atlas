@@ -1598,3 +1598,89 @@ dialog::backdrop {
   .overview-dates { flex-direction:column; align-items:flex-start; gap:5px; }
 }
 @media(prefers-reduced-motion:reduce) { .welcome { animation:none; } }
+
+/* Record tools stay folded until someone asks for them. */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.recorded-journeys-link { margin-top:16px; padding:6px 0; font-size:14px; }
+.journey-actions { position:relative; margin-top:17px; width:max-content; max-width:100%; }
+.journey-actions > summary { font-size:14px; padding:7px 0; cursor:pointer; list-style:none; text-decoration:underline; text-underline-offset:6px; }
+.journey-actions > summary::-webkit-details-marker { display:none; }
+.journey-actions[open] > summary { color:#f1d8ac; }
+.record-heading:has(.journey-actions[open]) { z-index:15; }
+body:has(.journey-actions[open]) #scene-tag { visibility:hidden; }
+.journey-actions > div { position:absolute; top:100%; left:0; z-index:25; width:255px; padding:10px 16px; background:#0a3043f2; box-shadow:0 15px 40px #001c3444; backdrop-filter:blur(18px); border-radius:2px; }
+.record-heading .journey-actions button { display:block; width:100%; padding:11px 0; color:#e1eee7; text-align:left; text-decoration:none; font-size:14px; line-height:1.4; }
+.record-heading .journey-actions button:hover { color:#f1d8ac; }
+.record-heading .journey-actions button[hidden] { display:none; }
+.archive-dialog { width:min(920px,calc(100vw - 40px)); padding:27px 34px; max-height:90svh; overflow:auto; background:#0a2e3ff5; color:#e2eee5; backdrop-filter:blur(20px); }
+.archive-dialog::backdrop { background:#031e3077; backdrop-filter:blur(7px); }
+.archive-dialog .dialog-return { font-size:14px; padding:7px 0; color:#dfebe5; }
+.archive-dialog h2 { margin:23px 0 13px; font:400 32px/1.2 var(--serif); }
+.archive-dialog > p { font-size:16px; line-height:1.65; max-width:770px; }
+.archive-dialog > .archive-footnote, .archive-footnote { color:#c0d5d1; font-size:13px; line-height:1.65; }
+#journeys-dialog { width:min(760px,calc(100vw - 40px)); }
+.curated-journey { display:flex; align-items:center; gap:26px; width:100%; padding:19px 0; border:0; background:none; color:#e2eee5; text-align:left; }
+.curated-journey:hover { color:#f2d4a2; }
+.curated-journey svg { width:105px; height:105px; flex:0 0 105px; overflow:visible; }
+.curated-journey svg path { fill:none; stroke:#d9c599; stroke-width:1.25; }
+.curated-journey svg circle { fill:#e4d1a4; }
+.curated-journey:nth-child(2) svg path { stroke:#9dcfc9; }
+.curated-journey:nth-child(3) svg path { stroke:#b4c7df; }
+.curated-journey strong, .curated-journey span span, .curated-journey small { display:block; }
+.curated-journey strong { font:400 23px/1.3 var(--serif); margin-bottom:8px; }
+.curated-journey span span { font-size:15px; line-height:1.6; }
+.curated-journey small { color:#b7cecc; font-size:13px; line-height:1.6; margin-top:6px; }
+#resume-journey { color:#ebd1a4; font-size:14px; line-height:1.7; padding:8px 0; text-align:left; margin:5px 0 10px; }
+.comparison-select { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:15px; margin:20px 0 7px; }
+.archive-dialog select { color:#e5eee6; background:#123b4d; border:1px solid #bed8ce55; border-radius:2px; font:inherit; padding:8px 26px 8px 10px; }
+#comparison-map { display:block; width:100%; height:min(42svh,410px); margin-top:12px; }
+.archive-dialog#comparison-dialog { padding-top:20px; padding-bottom:20px; }
+#comparison-dialog h2 { margin-top:13px; margin-bottom:9px; font-size:30px; }
+#comparison-scope { font-size:14px; line-height:1.6; margin:8px 0; }
+#comparison-dialog .comparison-select { margin:12px 0 0; }
+#comparison-map { height:clamp(180px,27svh,260px); margin-top:9px; }
+.comparison-method summary { color:#c5d8d1; font-size:13px; cursor:pointer; }
+.comparison-grid { fill:none; stroke:#b0cfc6; stroke-width:1; stroke-opacity:.18; }
+.comparison-coast { fill:none; stroke:#c2d5cb; stroke-width:1; stroke-opacity:.6; }
+.comparison-full { fill:none; stroke-width:2; stroke-opacity:.4; }
+.comparison-travelled { fill:none; stroke-width:2; }
+.comparison-coordinate { fill:#cadbd6; font-size:15px; }
+.comparison-marker { stroke:#072f42; stroke-width:2; }
+.comparison-marker-0 { fill:#0b3043; stroke:#efd19b; }
+.comparison-dates { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin:9px 0; }
+.comparison-dates button { padding:5px 0; font-size:13px; color:#c5d8d1; background:none; border:0; text-decoration:underline; text-underline-offset:4px; }
+.comparison-time { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 24px; margin:13px 0; }
+.comparison-time strong { font:400 23px var(--serif); }
+.comparison-time span { color:#ecd5ae; font-size:16px; }
+.comparison-timeline { display:flex; align-items:center; gap:22px; }
+#comparison-play { background:#d3e3d3; color:#153c4c; padding:10px 15px; border:0; font-size:14px; white-space:nowrap; min-width:95px; }
+#comparison-range { flex:1; min-width:0; accent-color:#c6d8c5; }
+#comparison-clock-note { margin:10px 0 14px; }
+#comparison-readout { display:flex; gap:28px; }
+#comparison-readout p { flex:1; margin:0 0 16px; font-size:14px; line-height:1.65; }
+#comparison-readout strong, #comparison-readout span { display:block; }
+#comparison-readout strong { font-weight:500; margin-bottom:4px; }
+#share-dialog { width:min(640px,calc(100vw - 40px)); }
+#share-dialog > label { display:block; font-size:15px; line-height:1.6; margin:22px 0 9px; }
+#share-url { width:100%; color:#e2eee5; background:#0c3849; border:1px solid #c3dbcf55; padding:12px; margin:0 0 20px; font-size:14px; }
+#share-feedback { min-height:26px; font-size:14px; color:#ecd3a9; }
+.quiet-mode .journey-actions { display:none; }
+@media(max-width:550px) {
+  .masthead nav { font-size:12px; }
+  .masthead nav button:first-child { display:block; }
+  .welcome .historical-label { margin-top:15px; }
+  .recorded-journeys-link { margin-top:7px; }
+  .journey-actions { margin-top:8px; }
+  .journey-actions > div { width:250px; }
+  .archive-dialog { padding:20px 18px; }
+  .archive-dialog h2 { font-size:28px; }
+  .curated-journey { gap:17px; padding:18px 0; align-items:flex-start; }
+  .curated-journey svg { width:70px; height:90px; flex-basis:70px; }
+  .curated-journey strong { font-size:21px; }
+  .curated-journey span span { font-size:14px; }
+  .curated-journey small { font-size:12px; }
+  #comparison-map { height:auto; }
+  .comparison-coordinate { font-size:22px; }
+  #comparison-readout { flex-direction:column; gap:0; }
+  .comparison-timeline { gap:14px; }
+}

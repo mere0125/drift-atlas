@@ -203,7 +203,7 @@ Playback offers 1×, 1.5×, 2× and 3× relative to the original interface rate 
 
 The optional temperature palette uses the `sst` variable in degrees Celsius, with the same 0–33 °C scale for every drifter. The extract contains 58,935 usable temperature values, ranging from 0.167 to 32.015 °C. Colour is blended between adjacent valid values for drawing; it does not add temperature observations. Segments with an unavailable endpoint temperature are grey. The exact numeric temperature remains a source value at the selected record, or “Unavailable.” This palette describes water temperature measured by the instruments, not a reconstructed temperature field across the ocean.
 
-Rendering quality affects pixel density only. Automatic mode can reduce pixel density on a slower device; Smooth uses a lower density, and More detail uses a higher density. These settings do not change the data or the geographic paths.
+Rendering adapts pixel density automatically on slower devices. The December 3 public-experience revision removes the manual Rendering menu. Pixel density does not change the data or geographic paths.
 
 ### Waterline motion
 
@@ -260,3 +260,39 @@ coastline as the main interface. Its date buttons return to actual included
 records. CSV export contains the selected instrument's eight original
 fields in time order; unavailable temperatures and velocities are blank,
 while the documented blank drogue-loss value retains its meaning.
+
+## Recorded journeys, comparisons and shared positions
+
+The public-experience revision adds three entry points drawn from the
+unchanged position extract: 300534061651020, 300234061193830 and
+300534061754860. Their small route drawings use a Mercator transformation
+and fit each path independently. They are visual indexes, with their
+individual scales and disconnected gaps stated in the interface. The
+full-year example has all 1,464 six-hour positions for leap year 2024;
+its July 5 drogue-loss date is a source value, not an inferred event.
+
+A comparison starts with two instruments that have a position within the
+same selected radius and month. It displays their included 2024 regional
+records, then intersects their timestamps exactly. Both markers, drogue
+statuses, temperatures and separation values refer to the same UTC time.
+No nearest-time match, temporal imputation or invented position is used.
+If the selected journey date is unavailable for the pair, the comparison
+opens at the nearest timestamp shared by both instruments and says so.
+Playback steps through this timestamp intersection, skipping missing times.
+Path segments retain the existing break rule for gaps longer than 12 hours.
+The map fits both tracks and can change scale between pairs. Separation is
+the approximate great-circle distance between the paired positions; it is
+not a distance measured along a current or an explanation of why paths differ.
+
+The independent comparison check in `scripts/review_release.py` uses
+spherical unit vectors. Drifters 300534061651020 and 300534064908260 share
+399 timestamps from May 13, 00:00 UTC to August 20, 12:00 UTC. Their
+separations at those endpoints are approximately 0.0911 km and 222.89 km.
+The interface displays approximately 0.1 km and 223 km, respectively.
+
+Shared links encode the full instrument ID, exact included timestamp,
+search center, month, radius and Waterline/Sea chart view. They reopen
+paused and validate all requested fields against the local archive. They
+do not imply a live position. The last-viewed link is saved only in local
+browser storage and can be resumed from Recorded journeys. No new data
+source, tracking service or account is needed for these functions.

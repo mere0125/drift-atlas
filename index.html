@@ -9,7 +9,18 @@
       content="Explore the western North Atlantic through real NOAA surface drifter records from 2024."
     />
     <title>Drift Atlas - Mere Cui</title>
-    <link rel="stylesheet" href="styles.css?v=20261203-final" />
+    <link rel="canonical" href="https://mere0125.github.io/drift-atlas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Drift Atlas - Mere Cui" />
+    <meta property="og:description" content="Choose a place in the North Atlantic and follow real NOAA drifter journeys from 2024." />
+    <meta property="og:url" content="https://mere0125.github.io/drift-atlas/" />
+    <meta property="og:image" content="https://mere0125.github.io/drift-atlas/assets/social-preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content="Drift Atlas, with an illustrative ocean and a surface drifter." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="styles.css?v=20261203-public" />
     <link rel="stylesheet" href="icons.css" />
   </head>
   <body class="is-opening">
@@ -60,6 +71,7 @@
             Loading the archive…
           </button>
         </div>
+        <button id="open-journeys" class="quiet-button recorded-journeys-link" type="button" disabled>Recorded journeys</button>
         <p class="historical-label">
           By Mere Cui. Historical NOAA records, with an illustrative ocean.
         </p>
@@ -87,6 +99,15 @@
               </svg>
             </button>
             <button id="journey-end" class="ending-link" type="button">Where does this record end?</button>
+            <details class="journey-actions">
+              <summary>Explore this record</summary>
+              <div>
+                <button id="journey-overview" type="button">View the whole record</button>
+                <button id="open-comparison" type="button">Compare with another drifter</button>
+                <button id="anchor-event" type="button" hidden>Jump to sea-anchor loss</button>
+                <button id="share-record" data-share-position type="button">Share this position</button>
+              </div>
+            </details>
           </div>
           <div class="record-now" aria-live="polite">
             <p id="journey-stage-label"></p>
@@ -121,6 +142,7 @@
             <p id="ending-status" class="ending-status"></p>
             <button id="overview-record" type="button">View the whole record</button>
             <button id="download-record" type="button">Download positions (CSV)</button>
+            <button id="share-ending" data-share-position type="button">Share this position</button>
             <details id="ending-context">
               <summary>What this record can tell us</summary>
               <p id="ending-scope"></p>
@@ -243,7 +265,6 @@
           <label for="wave-motion">Waves<select id="wave-motion"><option value="0.65">Gentle</option><option value="1.15" selected>Rolling</option><option value="1.45">Stronger swell</option></select></label>
           <label for="trail-days">Waterline trail<select id="trail-days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
           <label for="route-color">Route colour<select id="route-color"><option value="gold">Warm gold</option><option value="temperature">Water temperature</option></select></label>
-          <label for="render-quality">Rendering<select id="render-quality"><option value="auto">Automatic</option><option value="smooth">Smooth</option><option value="detail">More detail</option></select></label>
         </div>
       </details>
     </div>
@@ -251,6 +272,45 @@
       <p>Ocean scene is illustrative. Positions are NOAA records.</p>
       <p>Mere Cui</p>
     </footer>
+    <dialog id="journeys-dialog" class="archive-dialog" aria-labelledby="journeys-title">
+      <button class="quiet-button dialog-return" data-close-archive type="button">Back to the sea</button>
+      <h2 id="journeys-title">Recorded journeys</h2>
+      <p>A few starting points in the 2024 archive. You can choose your own place and month afterward.</p>
+      <button id="resume-journey" class="quiet-button" type="button" hidden></button>
+      <div id="curated-journeys"></div>
+      <p class="archive-footnote">The small drawings trace actual included positions. Gaps stay separate; each drawing has its own scale. NOAA Global Drifter Program.</p>
+    </dialog>
+    <dialog id="comparison-dialog" class="archive-dialog" aria-labelledby="comparison-title">
+      <button class="quiet-button dialog-return" data-close-archive type="button">Back to the sea</button>
+      <h2 id="comparison-title">Compare two drifters</h2>
+      <p id="comparison-scope"></p>
+      <label class="comparison-select" for="comparison-select">Compare <span id="comparison-primary"></span> with
+        <select id="comparison-select"></select>
+      </label>
+      <p id="comparison-empty" hidden>No other matching drifter has a position at the same time. Try a wider search area or another month.</p>
+      <div id="comparison-content">
+        <svg id="comparison-map" role="img" aria-label="Two regional drifter tracks, with their positions at the same UTC time"></svg>
+        <div class="comparison-time"><strong id="comparison-date"></strong><span id="comparison-separation"></span></div>
+        <div class="comparison-timeline">
+          <button id="comparison-play" type="button" aria-pressed="false">Play both</button>
+          <label for="comparison-range" class="sr-only">Shared observation time</label>
+          <input id="comparison-range" type="range" min="0" max="1" value="0" step="1" />
+        </div>
+        <div class="comparison-dates"><button id="comparison-first" type="button"></button><button id="comparison-last" type="button"></button></div>
+        <p id="comparison-clock-note" class="archive-footnote"></p>
+        <div id="comparison-readout"></div>
+        <details class="comparison-method"><summary>How to read this comparison</summary><p class="archive-footnote">Markers use positions at exactly the same UTC time. The faint paths show each included 2024 regional record. The map fits both tracks; its scale can change when you select another pair. Gaps longer than 12 hours stay disconnected. Two instruments do not describe every current between them. Positions: NOAA Global Drifter Program. Coastline: Natural Earth.</p></details>
+      </div>
+    </dialog>
+    <dialog id="share-dialog" class="archive-dialog" aria-labelledby="share-title">
+      <button class="quiet-button dialog-return" data-close-archive type="button">Back to the sea</button>
+      <h2 id="share-title">Share this position</h2>
+      <p id="share-description"></p>
+      <label for="share-url">This link opens the same drifter, recorded date and search area.</label>
+      <input id="share-url" type="text" readonly />
+      <button id="copy-journey-link" class="primary-button" type="button">Copy link</button>
+      <p id="share-feedback" role="status"></p>
+    </dialog>
     <section
       id="search-dialog"
       class="search-dialog"
@@ -453,7 +513,7 @@
         </p>
         <h3>Why 2024?</h3>
         <p>
-          This prototype uses 65,625 valid positions from 150 drifters, between
+          This archive contains 65,625 valid positions from 150 drifters, between
           30°N and 50°N and 75°W and 40°W. NOAA interpolates the
           quality-controlled records to six-hour intervals. The delayed-mode
           source used here ends on June 18, 2025; 2024 is its latest complete
@@ -479,6 +539,9 @@
         <p>With Follow daylight on, the sun and moon positions are calculated from each selected record’s UTC time, latitude and longitude using SunCalc. The light eases between six-hour records. Daylight view keeps a bright scene for reading the chart. Light clouds, Cloud cover and Sea mist are optional atmospheric settings. Clouds, stars and wave shapes are illustrative. There are no historical weather observations in this extract.</p>
         <p>The optional sound is a coastal field recording from Whidbey Island, Washington. It creates an atmosphere for the site. It was recorded separately from the drifter observations.</p>
         <p class="about-sources">“Calm ocean waves” by <a href="https://freesound.org/people/SamsterBirdies/sounds/578524/">SamsterBirdies</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Sun and moon calculations use <a href="https://github.com/mourner/suncalc/tree/v1.9.0">SunCalc 1.9.0</a>.</p>
+        <h3>Exploring and sharing</h3>
+        <p>Recorded journeys offers a few starting points. While following a drifter, open Explore this record to see the whole route, compare another matching instrument, or share the selected position. Comparisons use positions at exactly the same UTC time. Their map fits both included tracks; two instruments cannot describe every surrounding current.</p>
+        <p>A shared link opens the chosen date with playback paused. Recorded journeys also lets you continue your last visit, saved on this device.</p>
         <h3>Where the records end</h3>
         <p>Instrument end statuses are joined by full NOAA ID from separate metadata for the same 150 instruments, downloaded December 3, 2026. A transmission stop is different from sea-anchor loss. “Active” refers to the source snapshot, whose data coverage ends June 18, 2025. Metadata end dates are shown by day, separately from the six-hour interpolated positions. The opening flight, clouds and ocean are illustrative.</p>
         <h3>Movement and temperature</h3>
@@ -512,8 +575,9 @@
     <script src="vendor/d3.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="vendor/suncalc.js"></script>
-    <script type="module" src="ocean.js?v=20261203-final"></script>
-    <script src="app.js?v=20261203-final"></script>
+    <script type="module" src="ocean.js?v=20261203-public"></script>
+    <script src="public-experience.js?v=20261203-public"></script>
+    <script src="app.js?v=20261203-public"></script>
     <script src="experience.js?v=20261203-arrival"></script>
     <script src="scene-extras.js?v=20261128"></script>
   </body>

@@ -27,12 +27,17 @@ The working prototype includes:
 - calculated day, twilight and night lighting, with optional cloud cover and sea mist
 - optional locally hosted ocean field-recording audio
 - optional sea-surface-temperature route colour, with a fixed Celsius legend and grey for missing values
-- adjustable waterline trail length and rendering quality
+- adjustable waterline trail length and automatic rendering adaptation
 - route breaks wherever the regional extract has a gap longer than 12 hours
 - a 5.8-second cloud-to-water opening, with Skip and a reduced-motion alternative
 - a whole-record map with first, closest-pass and last-position shortcuts
 - a CSV download of the selected instrument's included regional positions
 - NOAA instrument end status and end date, joined separately from the position file
+- three recorded journeys with small drawings generated from their actual paths
+- synchronized comparisons of two drifters from the same search, using exact shared UTC timestamps
+- links that reopen the selected instrument, date, search and chart view, with playback paused
+- a last-viewed position stored on the visitor's device, available in Recorded journeys
+- a date shortcut for sea-anchor loss when the extract contains positions on both sides of that event
 
 The animated water and weather are illustrative. In follow mode, the drifter
 and its route use a local Mercator frame calculated from the actual record.
@@ -99,6 +104,20 @@ export was checked against all 631 included positions for drifter 651020.
 Phone layouts were checked at 390 by 844 pixels. Both the transmission-stop
 ending and a year-boundary ending for an archive-active instrument were
 checked in the working interface; the browser reported no script errors.
+
+The public-experience revision was checked on desktop and at 390 by 844
+pixels. Comparisons use exact timestamp intersections: drifters 651020 and
+908260 have 399 shared timestamps, from May 13 to August 20. Independent
+spherical-vector calculations give approximately 0.1 km separation at the
+first shared time and 223 km at the last; both match the interface. Drifter
+193830 has all 1,464 six-hour positions in leap year 2024 and a July 5 drogue
+loss date. Copying and reopening a link was checked at that exact date and
+in Sea chart view. Invalid shared records return a clear message, and the
+last-viewed position can be resumed without starting playback.
+
+The Rendering menu has been removed. Pixel density still adapts in the
+background. Last-viewed links stay in local browser storage; the project
+does not send this history to an account or server.
 
 The supplied prototype requirements are covered by the introduction, source
 data, written explanation and working interactions. This review does not

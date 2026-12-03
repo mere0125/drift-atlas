@@ -14,7 +14,6 @@ const reducedMotion = window.matchMedia(
 try {
   const mobile = window.innerWidth < 700;
   const deviceRatio = window.devicePixelRatio || 1;
-  let quality = "auto";
   let renderRatio = Math.min(deviceRatio, mobile ? 1.1 : 1.35);
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -668,14 +667,6 @@ try {
     document.body.classList.toggle("temperature-mode", temperature);
     document.querySelector("#temperature-legend").hidden = !temperature;
   });
-  document.querySelector("#render-quality").addEventListener("change", (event) => {
-    quality = event.target.value;
-    renderRatio = Math.min(deviceRatio, quality === "detail" ? 1.6 : quality === "smooth" ? 1 : mobile ? 1.1 : 1.35);
-    renderer.setPixelRatio(renderRatio);
-    frameCount = 0;
-    frameTotal = 0;
-    resize();
-  });
   resize();
 
   function animate(now) {
@@ -684,7 +675,7 @@ try {
     const dt = Math.min(frameMs / 1000, 0.05);
     last = now;
     if (document.hidden) return;
-    if (quality === "auto" && frameMs > 0 && frameMs < 250) {
+    if (frameMs > 0 && frameMs < 250) {
       frameTotal += frameMs;
       frameCount += 1;
       if (frameCount >= 150) {
@@ -813,6 +804,13 @@ try {
       tag.style.transform = `translate3d(${x}px,${y}px,0)`;
       tag.style.opacity = !searching && screenPosition.z < 1 ? "1" : "0";
     }
+  }
+  if (window.driftJourneySnapshot) {
+    window.dispatchEvent(new CustomEvent("drift:position", { detail: window.driftJourneySnapshot }));
+  }
+  if (window.driftInitialView) {
+    setView(window.driftInitialView);
+    delete window.driftInitialView;
   }
   requestAnimationFrame(animate);
 } catch (error) {
