@@ -3,7 +3,7 @@ import { Water } from "./vendor/Water.js";
 import { Sky } from "./vendor/Sky.js";
 import { createAtlas, geoToWorld } from "./atlas-scene.js";
 import { createAtmosphere } from "./atmosphere.js";
-import { sampleSea, SEA_GLSL } from "./sea-motion.js";
+import { sampleSea, SEA_GLSL } from "./sea-motion.js?v=20261203";
 
 const canvas = document.querySelector("#ocean-scene");
 const reducedMotion = window.matchMedia(
@@ -90,7 +90,10 @@ try {
   water.material.uniforms.size.value = 5.1;
   const oceanOrigin = { value: new THREE.Vector2() };
   const trackTime = { value: 2.4 };
+  const waveStrength = { value: 1.15 };
+  let wantedWaveStrength = 1.15;
   water.material.uniforms.oceanOrigin = oceanOrigin;
+  water.material.uniforms.waveStrength = waveStrength;
   water.material.fragmentShader = water.material.fragmentShader
     .replace("float rf0 = 0.3;", "float rf0 = 0.07;")
     .replace(
@@ -126,15 +129,15 @@ try {
     )
     .replace(
       "vec4 noise = getNoise( worldPosition.xz * size );",
-      "vec2 localOcean=worldPosition.xz-oceanOrigin;\nvec4 noise=getNoise(localOcean*size);\nvec4 capillary=getNoise(localOcean*size*3.1+vec2(time*0.4,0.0));",
+      "vec2 localOcean=worldPosition.xz-oceanOrigin;\nvec4 noise=getNoise(localOcean*size);\nvec4 capillary=getNoise(localOcean*size*3.1+vec2(time*2.4,-time*1.1));",
     )
     .replace(
       "normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) )",
-      "normalize(noise.xzy*vec3(0.82,1.0,0.82)+capillary.xzy*vec3(0.16,0.0,0.16)+vec3(-vWaveSlope.x,0.0,-vWaveSlope.y)*1.1)",
+      "normalize(noise.xzy*vec3(0.82,1.0,0.82)+capillary.xzy*vec3(0.22,0.0,0.22)+vec3(-vWaveSlope.x,0.0,-vWaveSlope.y)*1.1)",
     )
     .replace(
       "vec3 outgoingLight = albedo;",
-      "float crest=smoothstep(0.72,1.18,vWaveHeight)*smoothstep(0.12,0.72,noise.y);\nvec3 outgoingLight=mix(albedo,vec3(0.48,0.75,0.76),crest*0.06);",
+      "float crest=smoothstep(0.42,1.08,vWaveHeight)*smoothstep(0.08,0.25,length(vWaveSlope));\nfloat lace=smoothstep(-0.12,0.4,noise.y);\nvec3 outgoingLight=mix(albedo,vec3(0.48,0.75,0.76),crest*lace*0.22);",
     );
   scene.add(water);
 
@@ -228,6 +231,7 @@ try {
   );
   haloMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.trackTime = trackTime;
+    shader.uniforms.waveStrength = waveStrength;
     shader.uniforms.oceanOrigin = oceanOrigin;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\nuniform float trackTime;\nuniform vec2 oceanOrigin;\n${SEA_GLSL}`)
@@ -262,7 +266,7 @@ try {
   let surfaceOrbit = false,
     surfaceYaw = 0,
     surfacePitch = 0.12,
-    surfaceDistance = 24;
+    surfaceDistance = 18;
   const touches = new Map();
   let pinchDistance = null;
   let rows = [],
@@ -291,8 +295,8 @@ try {
   let frameCount = 0;
   let frameTotal = 0;
   const tag = document.querySelector("#scene-tag");
-  let tagWidth = tag.offsetWidth || 180;
-  window.addEventListener("resize", () => { tagWidth = tag.offsetWidth || 180; });
+  let tagWidth = 0;
+  window.addEventListener("resize", () => { tagWidth = 0; });
 
   function updateMotion(now) {
     if (!points.length) return;
@@ -304,7 +308,7 @@ try {
     if (label !== tagLabel) {
       tagLabel = label;
       tag.textContent = label;
-      tagWidth = tag.offsetWidth || 180;
+      tagWidth = 0;
     }
   }
 
@@ -378,6 +382,7 @@ try {
           });
           material.onBeforeCompile = (shader) => {
             shader.uniforms.trackTime = trackTime;
+            shader.uniforms.waveStrength = waveStrength;
             shader.uniforms.oceanOrigin = oceanOrigin;
             shader.uniforms.activeRecordedTime = recordedTime;
             shader.uniforms.surfaceTrail = surfaceTrail;
@@ -431,8 +436,8 @@ try {
     following = true;
     if (newRoute && points.length && view === "surface") {
       const focus = points[selectedIndex] || points[0];
-      camera.position.set(focus.x - 4, 4.6, focus.z + 24);
-      target.set(focus.x + 1, mobile ? 0 : 0.9, focus.z - (mobile ? 8 : 40));
+      camera.position.set(focus.x - 3.2, 3.8, focus.z + 18);
+      target.set(focus.x + (mobile ? -1.3 : 1), mobile ? 0 : 0.9, focus.z - (mobile ? 8 : 34));
     } else if (
       !newRoute &&
       previousPoint &&
@@ -615,16 +620,21 @@ try {
       .setAttribute("aria-pressed", String(view === "above"));
   }
   const pauseButton = document.querySelector("#pause-ocean");
-  pauseButton.setAttribute("aria-pressed", String(paused));
-  pauseButton.textContent = paused ? "▷" : "Ⅱ";
-  pauseButton.addEventListener("click", () => {
-    paused = !paused;
-    pauseButton.setAttribute("aria-pressed", String(paused));
-    pauseButton.textContent = paused ? "▷" : "Ⅱ";
+  function describeWaveMotion() {
+    pauseButton.setAttribute("aria-pressed", String(!paused));
+    pauseButton.textContent = paused ? "Waves off" : "Waves on";
     pauseButton.setAttribute(
       "aria-label",
-      paused ? "Resume ocean animation" : "Pause ocean animation",
+      paused ? "Waves off - start wave animation" : "Waves on - pause wave animation",
     );
+  }
+  describeWaveMotion();
+  pauseButton.addEventListener("click", () => {
+    paused = !paused;
+    describeWaveMotion();
+  });
+  document.querySelector("#wave-motion").addEventListener("change", (event) => {
+    wantedWaveStrength = Number(event.target.value);
   });
   window.addEventListener(
     "pointermove",
@@ -680,9 +690,11 @@ try {
       }
     }
     if (!paused) elapsed += dt;
+    waveStrength.value = THREE.MathUtils.lerp(waveStrength.value, wantedWaveStrength,
+      paused || reducedMotion ? 1 : 1 - Math.exp(-dt * 3));
     const t = elapsed;
-    water.material.uniforms.time.value = t * 0.7 + 2.4;
-    trackTime.value = t * 0.7 + 2.4;
+    water.material.uniforms.time.value = t + 2.4;
+    trackTime.value = t + 2.4;
     atmosphere.update(dt, t);
     pathGroup.visible = following && !searching;
     atlas.showAbove(view === "above");
@@ -710,7 +722,7 @@ try {
     // travel must not drag the buoy through waves running at viewing speed.
     oceanOrigin.value.set(drifter.position.x, drifter.position.z);
     water.position.set(drifter.position.x, 0, drifter.position.z);
-    sampleSea(0, 0, trackTime.value, seaSample);
+    sampleSea(0, 0, trackTime.value, seaSample, waveStrength.value);
     drifter.position.y = seaSample.height + 0.03;
     seaNormal.set(-seaSample.dx, 1, -seaSample.dz).normalize();
     floatOrientation.setFromUnitVectors(upright, seaNormal);
@@ -745,14 +757,14 @@ try {
         );
     } else if (following) {
       wantedPosition.set(
-        focus.x - 4 + pointer.x * 0.5,
-        4.6 - pointer.y * 0.2,
-        focus.z + 24,
+        focus.x - 3.2 + pointer.x * 0.5,
+        3.8 - pointer.y * 0.2,
+        focus.z + 18,
       );
       wantedTarget.set(
-        focus.x + 1,
+        focus.x + (mobile ? -1.3 : 1),
         mobile ? 0 : 0.9,
-        focus.z - (mobile ? 8 : 40),
+        focus.z - (mobile ? 8 : 34),
       );
     } else {
       wantedPosition.set(pointer.x * 0.6, 4 - pointer.y * 0.22, 24);
@@ -767,6 +779,7 @@ try {
     renderer.render(scene, camera);
     screenPosition.copy(drifter.position).add(tagOffset).project(camera);
     if (tag) {
+      if (!searching && !tagWidth) tagWidth = tag.offsetWidth || 180;
       const x = Math.max(16, Math.min(window.innerWidth - tagWidth - 16,
         (screenPosition.x * 0.5 + 0.5) * window.innerWidth + 12));
       const y = (-screenPosition.y * 0.5 + 0.5) * window.innerHeight;

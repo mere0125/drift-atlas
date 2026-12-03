@@ -53,6 +53,11 @@ instrument tilt and contact ring share one illustrative wave definition in
 `sea-motion.js`. The instrument's orientation eases toward the local surface
 normal. Wave height, tilt and model size are illustrative; the dataset does
 not provide these quantities. The geographic coordinates are unchanged.
+The closer waterline view includes shorter moving ripples and more visible
+crest highlights. View options offers Gentle, Rolling (default), and Stronger
+swell settings. Waves on / off controls only this illustrative animation;
+Play route controls the historical positions independently. A system preference
+for reduced motion starts the sea paused, with the button labelled Waves off.
 Playback defaults to 1.5 times the original playback rate: a six-hour record
 step takes 0.6 seconds. Motion between adjacent records is interpolated;
 the readout identifies the selected NOAA record. Gaps longer than 12 hours

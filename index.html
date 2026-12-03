@@ -9,7 +9,7 @@
       content="Explore the western North Atlantic through real NOAA surface drifter records from 2024."
     />
     <title>Drift Atlas - Mere Cui</title>
-    <link rel="stylesheet" href="styles.css?v=20261128" />
+    <link rel="stylesheet" href="styles.css?v=20261203" />
     <link rel="stylesheet" href="icons.css" />
   </head>
   <body>
@@ -188,9 +188,9 @@
         id="pause-ocean"
         type="button"
         aria-pressed="false"
-        aria-label="Pause ocean animation"
+        aria-label="Waves on - pause wave animation"
       >
-        Ⅱ
+        Waves on
       </button>
       <button
         id="atlas-zoom-in"
@@ -229,6 +229,7 @@
       <details class="view-options">
         <summary>View options</summary>
         <div class="view-options-panel">
+          <label for="wave-motion">Waves<select id="wave-motion"><option value="0.65">Gentle</option><option value="1.15" selected>Rolling</option><option value="1.45">Stronger swell</option></select></label>
           <label for="trail-days">Waterline trail<select id="trail-days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
           <label for="route-color">Route colour<select id="route-color"><option value="gold">Warm gold</option><option value="temperature">Water temperature</option></select></label>
           <label for="render-quality">Rendering<select id="render-quality"><option value="auto">Automatic</option><option value="smooth">Smooth</option><option value="detail">More detail</option></select></label>
@@ -470,6 +471,7 @@
         <h3>Movement and temperature</h3>
         <p>The readout shows the selected six-hour NOAA record. During playback, the marker moves smoothly between consecutive positions. That motion is an interpolation for display. Gaps longer than 12 hours remain disconnected and playback moves straight to the next available record.</p>
         <p>Waterline follows the instrument in a local ocean scene. Its tilt follows the same wave surface you see around it. Waves run at viewing speed while the historical record is accelerated. Wave height, instrument tilt and model size are illustrative.</p>
+        <p>Waves on / off pauses the sea independently of Play route. View options offers Gentle, Rolling and Stronger swell settings. These are visual choices, separate from the historical observations.</p>
         <p>Water temperature colours use NOAA’s sea-surface temperature values in degrees Celsius. The same 0–33 °C scale is used for every route. Grey segments have missing temperature data. Colours blend visually between recorded values along a continuous segment. Cloud, mist and wave effects remain illustrative.</p>
         <p class="about-sources">
           Source: Lumpkin, Rick; Centurioni, Luca (2019). Global Drifter Program
@@ -496,7 +498,7 @@
     <script src="vendor/d3.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
     <script src="vendor/suncalc.js"></script>
-    <script type="module" src="ocean.js?v=20261128-contact"></script>
+    <script type="module" src="ocean.js?v=20261203"></script>
     <script src="app.js?v=20261128"></script>
     <script src="experience.js"></script>
     <script src="scene-extras.js?v=20261128"></script>

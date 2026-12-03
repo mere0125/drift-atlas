@@ -1524,6 +1524,7 @@ dialog::backdrop {
 }
 @media (max-width: 550px) {
   .record-heading { top: 181px; }
+  .scene-tag { font-size: 11px; }
   .is-searching .scene-help { top: 183px; }
   .scene-controls .view-options > summary { font-size: 12px; padding: 7px 9px; }
   .view-options-panel { width: min(240px, calc(100vw - 36px)); }
